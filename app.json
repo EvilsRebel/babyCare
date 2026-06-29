@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Kid Rewards",
+    "slug": "kid-rewards-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "assetBundlePatterns": ["**/*"]
+  }
+}
