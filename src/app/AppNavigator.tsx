@@ -1,4 +1,5 @@
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { useState } from 'react';
 
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabs } from './MainTabs';
@@ -13,17 +14,23 @@ const appTheme = {
   },
 };
 
-function shouldShowAuthStack(): boolean {
-  return true;
+type SessionState = 'auth' | 'main';
+
+interface AppNavigatorProps {
+  initialSessionState?: SessionState;
 }
 
-export function AppNavigator() {
-  const showAuthStack = shouldShowAuthStack();
+export function AppNavigator({ initialSessionState = 'auth' }: AppNavigatorProps) {
+  const [sessionState, setSessionState] = useState<SessionState>(initialSessionState);
 
   return (
     <StartupGate>
       <NavigationContainer theme={appTheme}>
-        {showAuthStack ? <AuthNavigator /> : <MainTabs />}
+        {sessionState === 'auth' ? (
+          <AuthNavigator onEnterApp={() => setSessionState('main')} />
+        ) : (
+          <MainTabs onSignOut={() => setSessionState('auth')} />
+        )}
       </NavigationContainer>
     </StartupGate>
   );

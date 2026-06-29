@@ -5,14 +5,19 @@ import { AuthStackParamList } from './navigation';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
-export function AuthNavigator() {
+interface AuthNavigatorProps {
+  onEnterApp: () => void;
+}
+
+export function AuthNavigator({ onEnterApp }: AuthNavigatorProps) {
   return (
     <Stack.Navigator>
       <Stack.Screen
         name="Login"
-        component={LoginScreen}
         options={{ title: '登录' }}
-      />
+      >
+        {() => <LoginScreen onEnterApp={onEnterApp} />}
+      </Stack.Screen>
     </Stack.Navigator>
   );
 }
