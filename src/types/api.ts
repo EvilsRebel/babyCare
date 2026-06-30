@@ -205,8 +205,6 @@ export interface PagedResult<T> {
 export interface ApiClient {
   /** 使用邀请码完成登录 */
   loginWithInviteCode(input: LoginWithInviteCodeInput): Promise<LoginWithInviteCodeResult>;
-  /** 使用微信完成登录 */
-  loginWithWechat(): Promise<LoginResult>;
   /** 获取当前应用上下文 */
   getCurrentContext(): Promise<AppContext>;
   /** 创建家庭 */

@@ -203,7 +203,6 @@ function createFakeApiClient(overrides: Partial<ApiClient> = {}): ApiClient {
 
   return {
     loginWithInviteCode: fn,
-    loginWithWechat: fn,
     getCurrentContext: fn,
     createFamily: fn,
     saveChild: fn,

@@ -9,12 +9,10 @@ describe('createApiClient', () => {
     const inviteInput: LoginWithInviteCodeInput = { inviteCode: 'FAMILY2026', displayName: '妈妈' };
 
     await apiClient.loginWithInviteCode(inviteInput);
-    await apiClient.loginWithWechat();
     await apiClient.getCurrentContext();
 
     expect(calls).toEqual([
       { name: 'auth.loginWithInviteCode', data: inviteInput },
-      { name: 'auth.loginWithWechat', data: undefined },
       { name: 'family.getCurrentContext', data: undefined },
     ]);
   });
@@ -96,7 +94,7 @@ function createFakeCaller(calls: Array<{ name: CloudFunctionName; data: unknown 
 }
 
 function createResult(name: CloudFunctionName): unknown {
-  if (name === 'auth.loginWithInviteCode' || name === 'auth.loginWithWechat') {
+  if (name === 'auth.loginWithInviteCode') {
     const loginResult: LoginResult = {
       user: {
         id: 'user-1',

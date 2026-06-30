@@ -30,7 +30,7 @@ describe('ApiClientProvider', () => {
       button.props.onPress();
     });
 
-    expect(apiClient.loginWithWechat).toHaveBeenCalledTimes(1);
+    expect(apiClient.loginWithInviteCode).toHaveBeenCalledTimes(1);
   });
 
   it('throws when a screen uses ApiClient without provider', () => {
@@ -41,7 +41,7 @@ describe('ApiClientProvider', () => {
 function ExampleScreen() {
   const apiClient = useApiClient();
 
-  return <Button title="call api" onPress={() => void apiClient.loginWithWechat()} />;
+  return <Button title="call api" onPress={() => void apiClient.loginWithInviteCode({ inviteCode: 'FAMILY2026' })} />;
 }
 
 function createFakeApiClient(): ApiClient {
@@ -49,7 +49,6 @@ function createFakeApiClient(): ApiClient {
 
   return {
     loginWithInviteCode: fn,
-    loginWithWechat: fn,
     getCurrentContext: fn,
     createFamily: fn,
     saveChild: fn,
