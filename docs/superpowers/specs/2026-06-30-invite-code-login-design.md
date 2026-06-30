@@ -90,7 +90,7 @@ interface LoginWithInviteCodeResult {
 
 云函数名：`auth.loginWithInviteCode`。
 
-后续如果恢复微信登录，可保留 `auth.loginWithWechat` 作为扩展，不作为 MVP 主路径。
+后续如果恢复微信快捷登录，可增加独立扩展云函数，不作为 MVP 主路径。
 
 ## 数据模型
 
@@ -154,7 +154,7 @@ interface LoginWithInviteCodeResult {
 `.kiro/specs/kid-rewards-app/release-prep.md` 需要调整：
 
 - CloudBase envId 使用 `kid-rewards-d4g5obllt044b249a`。
-- 微信登录配置改为后续可选项。
+- 微信快捷登录配置改为后续可选项。
 - 新增邀请码准备事项：创建 `invite_codes` 集合，准备首个家庭的邀请码记录。
 
 ## 测试设计

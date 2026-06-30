@@ -2,17 +2,17 @@
 
 > **给 agent 执行者：** 执行本计划时必须使用 `superpowers:subagent-driven-development` 或 `superpowers:executing-plans`，逐任务推进。每个任务完成后先测试，再进入下一个任务。
 
-**目标：** 构建小朋友奖惩应用首个 iOS / Android 版本，包含微信登录、家庭隔离、可配置资产、事件流水、余额摘要、日志、趋势图和反向修正事件。
+**目标：** 构建小朋友奖惩应用首个 iOS / Android 版本，包含邀请码登录、家庭隔离、可配置资产、事件流水、余额摘要、日志、趋势图和反向修正事件。
 
 **架构：** Expo + React Native App 通过 API client 调用 CloudBase 云函数。云函数中领域服务与仓储分离，后续可替换 CloudBase DB 为 MySQL 或非 Serverless 后端。
 
-**技术栈：** Expo、React Native、TypeScript、React Navigation、CloudBase 云函数、CloudBase 数据库、微信登录。
+**技术栈：** Expo、React Native、TypeScript、React Navigation、CloudBase 云函数、CloudBase 数据库、邀请码登录。
 
 ## 全局约束
 
 - 当前版本只面向 iOS 和 Android。
 - HarmonyOS 仅作为后续可选扩展；MVP 不包含 HarmonyOS 构建或发布任务。
-- 当前版本必须使用微信登录。
+- 当前版本必须使用邀请码登录。
 - 所有业务数据必须按 `familyId` 隔离。
 - 当前版本只管理一个小朋友，但所有事件和余额数据必须包含 `childId`。
 - 事件日志是事实来源；余额是查询缓存。
@@ -59,10 +59,10 @@
   - 增加测试或 mock，证明页面可依赖 `ApiClient`，不需要导入 CloudBase SDK。
   - _关联需求：1, 14, 15_
 
-- [x] 5. 实现微信登录流程
-  - 增加 `LoginScreen`，包含应用名称、说明、登录按钮、loading 状态、重试状态。
-  - 实现 `auth.loginWithWechat` 云函数契约。
-  - 登录后创建或更新用户资料。
+- [x] 5. 实现邀请码登录流程
+  - 增加 `LoginScreen`，包含应用名称、说明、邀请码输入、可选昵称输入、登录按钮、loading 状态、重试状态。
+  - 实现 `auth.loginWithInviteCode` 云函数契约。
+  - 登录后创建或更新用户资料，并绑定邀请码所属家庭。
   - 返回当前用户、默认家庭和 `needsOnboarding` 标记。
   - 未登录用户路由到登录页。
   - 已登录但没有家庭的用户路由到初始化流程。
@@ -219,7 +219,7 @@
 - [x] 21. 准备发布前置事项文档
   - 记录腾讯云账号准备事项。
   - 记录 CloudBase 环境、云函数、数据库准备事项。
-  - 记录微信登录开发配置事项。
+  - 记录邀请码登录准备事项。
   - 记录 Node.js、包管理器、Expo CLI 和真机预览准备事项。
   - 记录何时需要 Apple Developer Program。
   - 记录不公开上架时不需要 App Store 或应用市场资料。

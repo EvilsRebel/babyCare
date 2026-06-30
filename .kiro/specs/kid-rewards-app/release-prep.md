@@ -10,17 +10,25 @@
 
 - 创建首版使用的 CloudBase 环境。
 - 记录环境 ID，用于 App API client 与云函数部署配置。
-- 创建云函数：`auth.loginWithWechat`、`family.getCurrentContext`、`family.createFamily`、`children.saveChild`、`assets.listAssets`、`assets.saveAsset`、`reasons.listReasons`、`reasons.saveReason`、`events.createEvent`、`events.createAdjustment`、`events.listEvents`、`balances.getSummary`、`balances.rebuildBalance`、`stats.getTrend`。
-- 准备数据库集合：`users`、`families`、`family_members`、`children`、`asset_types`、`reason_codes`、`event_logs`、`balances`。
+- 当前 CloudBase 环境 ID：`kid-rewards-d4g5obllt044b249a`。
+- 创建云函数：`auth.loginWithInviteCode`、`family.getCurrentContext`、`family.createFamily`、`children.saveChild`、`assets.listAssets`、`assets.saveAsset`、`reasons.listReasons`、`reasons.saveReason`、`events.createEvent`、`events.createAdjustment`、`events.listEvents`、`balances.getSummary`、`balances.rebuildBalance`、`stats.getTrend`。
+- 准备数据库集合：`users`、`families`、`family_members`、`invite_codes`、`children`、`asset_types`、`reason_codes`、`event_logs`、`balances`。
 - 确认云函数中用户身份来自 CloudBase 会话，不来自请求体。
 - 确认所有业务查询和写入包含 `familyId` 范围。
 
-## 微信登录配置
+## 邀请码登录配置
 
-- 准备微信开放平台或 CloudBase 微信登录所需配置。
-- 配置应用的微信登录能力、回调或授权信息。
-- 将微信身份与 `users.openId` 绑定。
-- 首次登录后创建或更新用户资料，并返回默认家庭状态。
+- 创建 `invite_codes` 集合。
+- 为首个家庭准备至少一个邀请码记录。
+- 邀请码记录只保存 `codeHash`，不保存明文。
+- 邀请码记录包含 `familyId`、`role`、`status`、`expiresAt`、`maxUses`、`usedCount`、`createdBy`、`createdAt`、`updatedAt`。
+- 将 App 登录页接入 `auth.loginWithInviteCode` 云函数。
+- 首次使用有效邀请码后创建或更新用户资料，并绑定邀请码所属家庭。
+
+## 微信登录说明
+
+- 当前 MVP 不接微信开放平台登录。
+- 后续如需真实微信快捷登录，再准备微信开放平台移动应用、AppID、AppSecret、iOS Bundle ID、Android 包名/签名、Universal Link、官网、隐私政策和审核资料。
 
 ## 本地开发和真机预览
 

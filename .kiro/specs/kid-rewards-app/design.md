@@ -2,7 +2,7 @@
 
 ## Overview
 
-小朋友奖惩管理手机应用首版使用 Expo + React Native 构建 iOS / Android App，使用腾讯云 CloudBase 承载微信登录、云函数和文档型数据库。系统按 `familyId` 做数据隔离，当前只管理一个小朋友，但核心模型保留 `childId`、`assetTypeId`、家庭成员和仓储边界，方便后续扩展多小朋友、多资产、多家长共管、MySQL、非 Serverless 后端和鸿蒙。
+小朋友奖惩管理手机应用首版使用 Expo + React Native 构建 iOS / Android App，使用腾讯云 CloudBase 承载邀请码登录、云函数和文档型数据库。系统按 `familyId` 做数据隔离，当前只管理一个小朋友，但核心模型保留 `childId`、`assetTypeId`、家庭成员和仓储边界，方便后续扩展多小朋友、多资产、多家长共管、MySQL、非 Serverless 后端和鸿蒙。
 
 设计目标：事件日志是事实来源，余额是缓存；奖励增加余额，惩罚允许扣成负数，消费不允许扣成负数，错误记录通过反向修正事件处理。
 
@@ -33,7 +33,7 @@ flowchart TD
 - **Charts**: 移动端可用的 React Native 图表库，首版只需要折线图和柱状/摘要能力。
 - **Backend**: Tencent CloudBase 云函数。
 - **Database**: CloudBase 文档型数据库。
-- **Auth**: 微信登录，CloudBase 侧维护用户身份和家庭绑定。
+- **Auth**: 邀请码登录，CloudBase 侧维护用户身份和家庭绑定。
 - **Platforms**: 当前发布 iOS / Android；鸿蒙只保留模型和接口扩展能力。
 
 ## Data Model
@@ -43,8 +43,8 @@ flowchart TD
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | id | string | 用户 ID |
-| openId | string | 微信身份标识 |
-| nickname | string | 微信昵称或用户设置昵称 |
+| openId | string | 登录身份标识，邀请码登录使用内部身份标识 |
+| nickname | string | 用户设置昵称或默认昵称 |
 | avatarUrl | string | 头像 |
 | defaultFamilyId | string | 默认家庭 ID |
 | createdAt | Date | 创建时间 |
@@ -70,6 +70,22 @@ flowchart TD
 | role | `admin` | 首版仅管理员 |
 | status | `active` / `disabled` | 成员状态 |
 | createdAt | Date | 创建时间 |
+
+### invite_codes
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| id | string | 邀请码记录 ID |
+| familyId | string | 所属家庭 ID |
+| codeHash | string | 邀请码 hash，不存明文 |
+| role | `admin` / `member` | 加入家庭后的角色，MVP 默认 `member` |
+| status | `active` / `disabled` | 邀请码状态 |
+| expiresAt | Date | 过期时间 |
+| maxUses | number | 最大使用次数 |
+| usedCount | number | 已使用次数 |
+| createdBy | string | 创建人用户 ID |
+| createdAt | Date | 创建时间 |
+| updatedAt | Date | 更新时间 |
 
 ### children
 
@@ -180,11 +196,11 @@ flowchart TD
 
 ## Cloud Functions
 
-### auth.loginWithWechat
+### auth.loginWithInviteCode
 
-- 入参：微信登录凭证。
+- 入参：`inviteCode`、可选 `displayName`。
 - 出参：用户资料、默认家庭 ID、是否需要初始化家庭。
-- 职责：完成登录、用户 upsert、会话状态返回。
+- 职责：校验邀请码、用户创建、家庭成员绑定、会话状态返回。
 
 ### family.createFamily
 
@@ -256,8 +272,9 @@ flowchart TD
 
 ### LoginScreen
 
-- 未登录时展示微信登录按钮。
+- 未登录时展示邀请码输入框、可选昵称输入框和进入家庭按钮。
 - 登录成功后进入初始化流程或首页。
+- 登录失败时展示表单内联错误。
 
 ### OnboardingScreen
 
@@ -345,6 +362,7 @@ CloudBase 实现负责集合名称、查询语法、权限条件。Domain servic
 
 - 表单校验使用移动端表单内联提示，不用全局 toast 替代必填/格式校验。
 - 云函数返回明确错误码：`UNAUTHENTICATED`、`FORBIDDEN`、`VALIDATION_ERROR`、`INSUFFICIENT_BALANCE`、`NOT_FOUND`。
+- 邀请码登录返回明确错误码：`INVITE_CODE_REQUIRED`、`INVITE_CODE_INVALID`、`INVITE_CODE_EXPIRED`、`INVITE_CODE_DISABLED`、`INVITE_CODE_LIMIT_REACHED`。
 - 消费余额不足使用 `INSUFFICIENT_BALANCE`，App 在数量字段或余额提示区展示。
 - 登录失败允许重试。
 - 查询空数据展示空状态，不展示错误。
@@ -356,6 +374,8 @@ CloudBase 实现负责集合名称、查询语法、权限条件。Domain servic
 - 客户端传入的 `familyId`、`childId`、`assetTypeId`、`reasonCodeId` 必须在服务端验证同属一个家庭。
 - 页面层不直接访问数据库。
 - 云函数不返回其他家庭数据。
+- 邀请码只存 `codeHash`，不存明文。
+- 前端不能通过请求体指定登录目标家庭；目标家庭只能来自服务端邀请码记录。
 
 ## Testing Strategy
 

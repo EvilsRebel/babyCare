@@ -2,11 +2,11 @@
 
 ## Introduction
 
-小朋友奖惩管理手机应用用于记录奖励、惩罚、消费、余额、日志和趋势。当前版本面向 iOS / Android 手机应用，使用 Expo + React Native 开发；后端首版使用腾讯云 CloudBase，包含微信登录、云函数和文档型数据库。系统按 `familyId` 隔离家庭数据，当前先维护一个小朋友档案，同时预留多小朋友、多资产、多家长共管、MySQL 迁移、非 Serverless 后端和鸿蒙扩展能力。
+小朋友奖惩管理手机应用用于记录奖励、惩罚、消费、余额、日志和趋势。当前版本面向 iOS / Android 手机应用，使用 Expo + React Native 开发；后端首版使用腾讯云 CloudBase，包含邀请码登录、云函数和文档型数据库。系统按 `familyId` 隔离家庭数据，当前先维护一个小朋友档案，同时预留多小朋友、多资产、多家长共管、MySQL 迁移、非 Serverless 后端和鸿蒙扩展能力。
 
 ## Glossary
 
-- **用户**: 使用应用的家长账号，首版通过微信登录。
+- **用户**: 使用应用的家长账号，首版通过邀请码登录。
 - **家庭**: 数据隔离单位，用 `familyId` 标识。
 - **家庭成员**: 用户与家庭的关系，首版至少支持管理员角色。
 - **小朋友**: 被管理奖惩积分的对象。
@@ -23,17 +23,17 @@
 
 ## Requirements
 
-### Requirement 1: 支持微信登录
+### Requirement 1: 支持邀请码登录
 
-**需求来源：** 用户确认首版使用微信登录
+**需求来源：** 用户确认首版内部使用，改为 CloudBase 邀请码登录
 
 #### User Story
 
-作为家长，我需要通过微信登录进入应用，以便系统识别我的家庭数据并保护数据隔离。
+作为家长，我需要通过家庭邀请码进入应用，以便系统识别我的家庭数据并保护数据隔离。
 
 #### UI Description
 
-**布局：** 登录页居中展示应用名称、说明文案和微信登录按钮。
+**布局：** 登录页居中展示应用名称、说明文案、邀请码输入框、可选昵称输入框和进入家庭按钮。
 
 <table>
 <thead>
@@ -41,7 +41,9 @@
 </thead>
 <tbody>
 <tr><td>应用名称</td><td>Text</td><td>静态文案</td><td>是</td><td>展示产品用途</td></tr>
-<tr><td>微信登录</td><td>Button</td><td>CloudBase 微信登录能力</td><td>是</td><td>未登录时展示</td></tr>
+<tr><td>邀请码</td><td>TextInput</td><td>用户输入</td><td>是</td><td>不能为空；服务端校验有效、启用、未过期、未超次数</td></tr>
+<tr><td>昵称</td><td>TextInput</td><td>用户输入</td><td>否</td><td>为空时服务端使用默认昵称</td></tr>
+<tr><td>进入家庭</td><td>Button</td><td>CloudBase 云函数</td><td>是</td><td>未登录时展示</td></tr>
 <tr><td>登录状态</td><td>Loading / Error Text</td><td>登录流程</td><td>否</td><td>展示登录中或失败原因</td></tr>
 </tbody>
 </table>
@@ -49,17 +51,18 @@
 **交互：**
 
 - 未登录用户打开应用时进入登录页。
-- 用户点击微信登录后，系统完成授权和会话初始化。
+- 用户输入邀请码后，系统调用 `auth.loginWithInviteCode` 完成校验和会话初始化。
 - 登录成功后，系统进入家庭初始化或首页。
-- 登录失败时，系统允许用户重新发起登录。
+- 登录失败时，系统用表单内联错误展示原因，并允许用户重新提交。
 
 #### Acceptance Criteria
 
-1. WHEN 用户首次打开应用且未登录 THEN 系统 SHALL 展示微信登录入口。
-2. WHEN 用户完成微信登录 THEN 系统 SHALL 创建或更新用户资料。
+1. WHEN 用户首次打开应用且未登录 THEN 系统 SHALL 展示邀请码登录入口。
+2. WHEN 用户提交有效邀请码 THEN 系统 SHALL 创建或更新用户资料并绑定邀请码所属家庭。
 3. WHEN 用户登录成功且已有家庭 THEN 系统 SHALL 进入首页。
-4. WHEN 用户登录成功但无家庭 THEN 系统 SHALL 进入家庭初始化流程。
+4. WHEN 用户登录成功但缺少初始化数据 THEN 系统 SHALL 进入家庭初始化流程。
 5. WHEN 用户退出登录或会话失效 THEN 系统 SHALL 返回登录页。
+6. WHEN 用户提交无效、停用、过期或超次数的邀请码 THEN 系统 SHALL 展示对应表单内联错误。
 
 ### Requirement 2: 支持家庭数据隔离
 
@@ -579,7 +582,7 @@
 
 1. WHEN 项目启动前 THEN 开发者 SHALL 准备腾讯云账号。
 2. WHEN 使用 CloudBase THEN 开发者 SHALL 准备 CloudBase 环境、云函数权限和数据库环境。
-3. WHEN 使用微信登录 THEN 开发者 SHALL 准备微信开放能力所需配置。
+3. WHEN 使用邀请码登录 THEN 开发者 SHALL 准备 `invite_codes` 集合和首个家庭的邀请码记录。
 4. WHEN 使用 Expo / React Native THEN 开发者 SHALL 准备 Node.js、包管理器和 Expo 相关开发工具。
 5. WHEN 仅在 Android 手机上私用安装 THEN 开发者 SHALL 不要求准备应用商店开发者账号。
 6. WHEN 仅通过 Expo Go 在 iOS 手机上预览使用 THEN 开发者 SHALL 不要求准备 Apple Developer Program 账号。
@@ -588,7 +591,7 @@
 
 ## Requirement Sources
 
-- Requirement 1: 用户确认首版使用微信登录
+- Requirement 1: 用户确认首版内部使用，改为 CloudBase 邀请码登录
 - Requirement 2: 用户确认按 `familyId` 隔离数据
 - Requirement 3: 用户要求当前一个小朋友，预留多小朋友
 - Requirement 4: 用户要求多资产扩展
