@@ -52,4 +52,4 @@
 - 当前仓储接口已要求提供 `consumeInviteCode(inviteCodeId, now)` 原子实现；如果后续接真实数据源，需要确保底层使用条件更新而不是读后写。
 
 ## Commit Hash
-- PENDING
+- d0641ea
