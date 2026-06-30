@@ -249,6 +249,25 @@ describe('adjustment event service', () => {
     expect(result.balance.balance).toBe(6);
   });
 
+  it('rejects adjustment for original event outside the family', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      events: [createEvent({ id: 'event-original', familyId: 'family-2' })],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    await expect(
+      service.createAdjustment({
+        userId: 'user-1',
+        familyId: 'family-1',
+        relatedEventId: 'event-original',
+        amount: 1,
+        note: '修正其他家庭事件',
+      }),
+    ).rejects.toThrow(new ServerError('VALIDATION_ERROR'));
+    expect(repository.events).toHaveLength(1);
+  });
+
   it('rejects adjustment with empty note', async () => {
     const repository = createMemoryEventRepository({
       members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
