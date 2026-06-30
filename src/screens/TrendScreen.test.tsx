@@ -5,6 +5,42 @@ import type { AssetType, TrendResult } from '@/types';
 import { TrendScreen } from './TrendScreen';
 
 describe('TrendScreen', () => {
+  it('shows loading and query error states', async () => {
+    const pendingQuery = jest.fn().mockReturnValue(new Promise(() => undefined));
+    let loadingTree: ReturnType<typeof create>;
+
+    await act(async () => {
+      loadingTree = create(
+        <TrendScreen
+          familyId="family-1"
+          childId="child-1"
+          assets={[createAsset({ id: 'asset-star', name: '星星' })]}
+          today={new Date('2026-01-07T12:00:00.000Z')}
+          onTrendQuery={pendingQuery}
+        />,
+      );
+    });
+
+    expect(findText(loadingTree!.root, '趋势加载中...')).toHaveLength(1);
+
+    const failedQuery = jest.fn().mockRejectedValue(new Error('network'));
+    let errorTree: ReturnType<typeof create>;
+
+    await act(async () => {
+      errorTree = create(
+        <TrendScreen
+          familyId="family-1"
+          childId="child-1"
+          assets={[createAsset({ id: 'asset-star', name: '星星' })]}
+          today={new Date('2026-01-07T12:00:00.000Z')}
+          onTrendQuery={failedQuery}
+        />,
+      );
+    });
+
+    expect(findText(errorTree!.root, '趋势加载失败')).toHaveLength(1);
+  });
+
   it('loads default seven-day trend and renders points with totals', async () => {
     const onTrendQuery = jest.fn().mockResolvedValue(createTrendResult());
     let tree: ReturnType<typeof create>;

@@ -5,6 +5,12 @@ import type { EventLog, EventType } from '@/types';
 import { LogsScreen } from './LogsScreen';
 
 describe('LogsScreen', () => {
+  it('shows loading, empty and error states separately', () => {
+    expect(findText(create(<LogsScreen isLoading />).root, '日志加载中...')).toHaveLength(1);
+    expect(findText(create(<LogsScreen events={[]} />).root, '暂无日志')).toHaveLength(1);
+    expect(findText(create(<LogsScreen errorMessage="日志加载失败" />).root, '日志加载失败')).toHaveLength(1);
+  });
+
   it('shows asset snapshot from event history even if asset is disabled now', () => {
     const tree = create(<LogsScreen events={[createEvent({ assetName: '已停用小红花' })]} />);
 

@@ -89,6 +89,33 @@ describe('EntryScreen', () => {
     expect(findText(tree.root, '当前余额：5')).toHaveLength(1);
   });
 
+  it('shows insufficient balance error near consume input', async () => {
+    const apiClient = createFakeApiClient({ createEvent: jest.fn().mockRejectedValue({ code: 'INSUFFICIENT_BALANCE' }) });
+    const tree = renderEntryScreen(
+      {
+        assets: [createAsset({ id: 'asset-star', code: 'star', name: '星星' })],
+        balances: [createBalance({ assetTypeId: 'asset-star', balance: 1 })],
+        reasons: [createReason({ id: 'reason-consume', assetTypeId: 'asset-star', eventType: 'consume', name: '兑换', defaultAmount: 2 })],
+      },
+      apiClient,
+    );
+
+    act(() => {
+      findButton(tree.root, '消费').props.onPress();
+    });
+    act(() => {
+      findButton(tree.root, '星星').props.onPress();
+    });
+    act(() => {
+      findButton(tree.root, '兑换').props.onPress();
+    });
+    await act(async () => {
+      await findButton(tree.root, '提交').props.onPress();
+    });
+
+    expect(findText(tree.root, '余额不足，无法消费')).toHaveLength(1);
+  });
+
   it('shows inline validation for required fields and positive amount', async () => {
     const apiClient = createFakeApiClient();
     const tree = renderEntryScreen({}, apiClient);

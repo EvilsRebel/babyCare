@@ -1,15 +1,19 @@
 import { Button, Text } from 'react-native';
 
+import { EmptyState } from '@/components/EmptyState';
+import { LoadingView } from '@/components/LoadingView';
 import type { EventLog, EventType } from '@/types';
 import { StaticScreen } from './screenFactory';
 
 interface LogsScreenProps {
   events?: EventLog[];
+  isLoading?: boolean;
+  errorMessage?: string;
   onFiltersChange?: (filters: { eventType?: EventType }) => void;
   onCreateAdjustment?: (eventId: string) => void;
 }
 
-export function LogsScreen({ events = [], onFiltersChange, onCreateAdjustment }: LogsScreenProps) {
+export function LogsScreen({ events = [], isLoading = false, errorMessage, onFiltersChange, onCreateAdjustment }: LogsScreenProps) {
   return (
     <StaticScreen
       title="日志"
@@ -18,9 +22,12 @@ export function LogsScreen({ events = [], onFiltersChange, onCreateAdjustment }:
       <Button title="只看奖励" onPress={() => onFiltersChange?.({ eventType: 'reward' })} />
       <Button title="只看惩罚" onPress={() => onFiltersChange?.({ eventType: 'penalty' })} />
       <Button title="只看消费" onPress={() => onFiltersChange?.({ eventType: 'consume' })} />
-      {events.map((event) => (
+      {isLoading ? <LoadingView label="日志加载中..." /> : null}
+      {errorMessage ? <EmptyState title={errorMessage} description="请稍后重试" /> : null}
+      {!isLoading && !errorMessage && events.length === 0 ? <EmptyState title="暂无日志" description="调整筛选条件后重试" /> : null}
+      {!isLoading && !errorMessage ? events.map((event) => (
         <EventListItem key={event.id} event={event} onCreateAdjustment={onCreateAdjustment} />
-      ))}
+      )) : null}
     </StaticScreen>
   );
 }

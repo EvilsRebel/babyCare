@@ -5,6 +5,11 @@ import type { AssetType, Balance, BalanceSummary, Child } from '@/types';
 import { HomeScreen } from './HomeScreen';
 
 describe('HomeScreen', () => {
+  it('shows loading and query error states', () => {
+    expect(findText(create(<HomeScreen isLoading />).root, '首页加载中...')).toHaveLength(1);
+    expect(findText(create(<HomeScreen errorMessage="首页加载失败" />).root, '首页加载失败')).toHaveLength(1);
+  });
+
   it('shows child balance cards and today summary including negative balance', () => {
     const tree = create(
       <HomeScreen

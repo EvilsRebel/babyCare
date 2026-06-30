@@ -65,16 +65,21 @@ export function EntryScreen({
     }
 
     setErrors([]);
-    await apiClient.createEvent({
-      familyId,
-      childId,
-      assetTypeId,
-      eventType,
-      reasonCodeId,
-      amount: Number(amount),
-      note: note.trim(),
-    });
-    onEventCreated?.();
+
+    try {
+      await apiClient.createEvent({
+        familyId,
+        childId,
+        assetTypeId,
+        eventType,
+        reasonCodeId,
+        amount: Number(amount),
+        note: note.trim(),
+      });
+      onEventCreated?.();
+    } catch (error) {
+      setErrors(mapEntryError(error));
+    }
   }
 
   return (
@@ -106,6 +111,18 @@ interface EntryFormValidationInput {
   assetTypeId: string;
   reasonCodeId: string;
   amount: string;
+}
+
+function mapEntryError(error: unknown): string[] {
+  if (hasErrorCode(error, 'INSUFFICIENT_BALANCE')) {
+    return ['余额不足，无法消费'];
+  }
+
+  return ['提交失败，请稍后重试'];
+}
+
+function hasErrorCode(error: unknown, code: string): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 }
 
 function validateEntryForm(input: EntryFormValidationInput): string[] {
