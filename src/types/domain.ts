@@ -188,6 +188,10 @@ export interface BalanceTotals {
 }
 
 export interface BalanceSummary {
+  /** 当前启用小朋友，未配置时为空 */
+  child: Child | null;
+  /** 当前家庭下启用资产类型列表 */
+  assets: AssetType[];
   /** 各资产余额列表 */
   balances: Balance[];
   /** 各类事件累计汇总 */

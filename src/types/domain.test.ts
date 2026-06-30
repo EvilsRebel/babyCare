@@ -180,6 +180,8 @@ describe('shared type exports', () => {
     };
 
     const balanceSummary: BalanceSummary = {
+      child,
+      assets: [],
       balances: [balance],
       totals: {
         rewardAmount: 2,
