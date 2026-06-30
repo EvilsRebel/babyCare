@@ -2,12 +2,23 @@ import { Button, Text, TextInput } from 'react-native';
 import { act, create, ReactTestInstance } from 'react-test-renderer';
 
 import { ApiClientProvider } from '@/api';
-import type { ApiClient, AssetType, Child, ReasonCode } from '@/types';
+import type { ApiClient, AssetType, Child, FamilyMemberRole, ReasonCode } from '@/types';
 import { SettingsScreen } from './SettingsScreen';
 
 describe('SettingsScreen', () => {
-  it('shows current child edit area', () => {
+  it('shows family name and current member role', async () => {
+    const tree = renderSettingsScreen(createFakeApiClient(), createChild(), '快乐一家', 'admin');
+
+    await act(async () => undefined);
+
+    expect(findText(tree.root, '家庭：快乐一家')).toHaveLength(1);
+    expect(findText(tree.root, '当前角色：管理员')).toHaveLength(1);
+  });
+
+  it('shows current child edit area', async () => {
     const tree = renderSettingsScreen();
+
+    await act(async () => undefined);
 
     expect(findText(tree.root, '当前小朋友')).toHaveLength(1);
     expect(findText(tree.root, '编辑小朋友姓名')).toHaveLength(1);
@@ -108,10 +119,15 @@ describe('SettingsScreen', () => {
   });
 });
 
-function renderSettingsScreen(apiClient = createFakeApiClient(), child = createChild()) {
+function renderSettingsScreen(
+  apiClient = createFakeApiClient(),
+  child = createChild(),
+  familyName = '我的家庭',
+  memberRole: FamilyMemberRole = 'admin',
+) {
   return create(
     <ApiClientProvider apiClient={apiClient}>
-      <SettingsScreen onSignOut={jest.fn()} familyId="family-1" child={child} />
+      <SettingsScreen onSignOut={jest.fn()} familyId="family-1" familyName={familyName} memberRole={memberRole} child={child} />
     </ApiClientProvider>,
   );
 }

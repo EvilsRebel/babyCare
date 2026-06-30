@@ -2,16 +2,24 @@ import { useEffect, useState } from 'react';
 import { Button, Text, TextInput } from 'react-native';
 
 import { useApiClient } from '@/api';
-import type { Child, ReasonCode, ReasonEventType } from '@/types';
+import type { Child, FamilyMemberRole, ReasonCode, ReasonEventType } from '@/types';
 import { StaticScreen } from './screenFactory';
 
 interface SettingsScreenProps {
   onSignOut: () => void;
   familyId?: string;
+  familyName?: string;
+  memberRole?: FamilyMemberRole;
   child?: Child | null;
 }
 
-export function SettingsScreen({ onSignOut, familyId = 'family-1', child = null }: SettingsScreenProps) {
+export function SettingsScreen({
+  onSignOut,
+  familyId = 'family-1',
+  familyName = '我的家庭',
+  memberRole = 'admin',
+  child = null,
+}: SettingsScreenProps) {
   const apiClient = useApiClient();
   const [childName, setChildName] = useState(child?.name ?? '');
   const [nameError, setNameError] = useState('');
@@ -85,6 +93,8 @@ export function SettingsScreen({ onSignOut, familyId = 'family-1', child = null 
       title="设置"
       description="这里管理家庭、账户和小朋友档案。"
     >
+      <Text>{`家庭：${familyName}`}</Text>
+      <Text>{`当前角色：${getRoleLabel(memberRole)}`}</Text>
       <Text>当前小朋友</Text>
       <Text>编辑小朋友姓名</Text>
       <TextInput value={childName} onChangeText={setChildName} placeholder="请输入小朋友姓名" />
@@ -107,4 +117,12 @@ export function SettingsScreen({ onSignOut, familyId = 'family-1', child = null 
       <Button title="退出到登录（开发）" onPress={onSignOut} />
     </StaticScreen>
   );
+}
+
+function getRoleLabel(role: FamilyMemberRole): string {
+  if (role === 'admin') {
+    return '管理员';
+  }
+
+  return role;
 }
