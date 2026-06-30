@@ -2,7 +2,7 @@ import { EventRuleError } from '@/domain/events';
 import type { AssetType, Balance, Child, EventLog, FamilyMember, ReasonCode } from '@/types';
 
 import { ServerError } from './family';
-import { createCreateEventHandler, createEventService, createListEventsHandler } from './events';
+import { createCreateAdjustmentHandler, createCreateEventHandler, createEventService, createListEventsHandler } from './events';
 
 describe('event service', () => {
   it('creates reward event and updates balance after writing event log', async () => {
@@ -177,6 +177,97 @@ describe('event service', () => {
   });
 });
 
+describe('adjustment event service', () => {
+  it('creates decrease adjustment for original reward and keeps original event', async () => {
+    const originalEvent = createEvent({ id: 'event-original', familyId: 'family-1', direction: 'increase', amount: 5 });
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      balances: [createBalance({ familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', balance: 8 })],
+      events: [originalEvent],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    const result = await service.createAdjustment({
+      userId: 'user-1',
+      familyId: 'family-1',
+      relatedEventId: 'event-original',
+      amount: 2,
+      note: '奖励记多了',
+    });
+
+    expect(result.event).toEqual(
+      expect.objectContaining({
+        eventType: 'adjustment',
+        direction: 'decrease',
+        amount: 2,
+        relatedEventId: 'event-original',
+        note: '奖励记多了',
+      }),
+    );
+    expect(result.balance.balance).toBe(6);
+    expect(repository.events[0]).toBe(originalEvent);
+    expect(repository.events).toHaveLength(2);
+  });
+
+  it('creates increase adjustment for original penalty', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      balances: [createBalance({ familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', balance: -3 })],
+      events: [createEvent({ id: 'event-penalty', familyId: 'family-1', eventType: 'penalty', direction: 'decrease', amount: 3 })],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    const result = await service.createAdjustment({
+      userId: 'user-1',
+      familyId: 'family-1',
+      relatedEventId: 'event-penalty',
+      amount: 2,
+      note: '惩罚记多了',
+    });
+
+    expect(result.event.direction).toBe('increase');
+    expect(result.balance.balance).toBe(-1);
+  });
+
+  it('creates increase adjustment for original consume', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      balances: [createBalance({ familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', balance: 4 })],
+      events: [createEvent({ id: 'event-consume', familyId: 'family-1', eventType: 'consume', direction: 'decrease', amount: 3 })],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    const result = await service.createAdjustment({
+      userId: 'user-1',
+      familyId: 'family-1',
+      relatedEventId: 'event-consume',
+      amount: 2,
+      note: '消费记多了',
+    });
+
+    expect(result.event.direction).toBe('increase');
+    expect(result.balance.balance).toBe(6);
+  });
+
+  it('rejects adjustment with empty note', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      events: [createEvent({ id: 'event-original', familyId: 'family-1' })],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    await expect(
+      service.createAdjustment({
+        userId: 'user-1',
+        familyId: 'family-1',
+        relatedEventId: 'event-original',
+        amount: 1,
+        note: ' ',
+      }),
+    ).rejects.toThrow(new EventRuleError('ADJUSTMENT_NOTE_REQUIRED'));
+  });
+});
+
 describe('event list service', () => {
   it('lists events with filters, pagination and createdAt descending order', async () => {
     const repository = createMemoryEventRepository({
@@ -222,6 +313,26 @@ describe('event list service', () => {
 });
 
 describe('event handlers', () => {
+  it('uses session userId for adjustment handler', async () => {
+    const result = { event: createEvent({ familyId: 'family-1', eventType: 'adjustment' }), balance: createBalance({ familyId: 'family-1' }) };
+    const service = {
+      createAdjustment: jest.fn().mockResolvedValue(result),
+    };
+
+    await createCreateAdjustmentHandler(service)({
+      userId: 'session-user',
+      input: { familyId: 'family-1', relatedEventId: 'event-1', amount: 1, note: '记错了' },
+    });
+
+    expect(service.createAdjustment).toHaveBeenCalledWith({
+      userId: 'session-user',
+      familyId: 'family-1',
+      relatedEventId: 'event-1',
+      amount: 1,
+      note: '记错了',
+    });
+  });
+
   it('uses session userId for list handler', async () => {
     const result = { items: [createEvent({ familyId: 'family-1' })], total: 1, page: 1, pageSize: 20 };
     const service = {
@@ -300,6 +411,9 @@ function createMemoryEventRepository(initial: Partial<MemoryEventRepository> = {
         return balance.familyId === familyId && balance.childId === childId && balance.assetTypeId === assetTypeId;
       }) ?? null;
     },
+    async findEvent(familyId, eventId) {
+      return this.events.find((event) => event.familyId === familyId && event.id === eventId) ?? null;
+    },
     async listEvents(query) {
       return this.events.filter((event) => {
         const eventDate = event.createdAt.toISOString().slice(0, 10);
@@ -352,6 +466,7 @@ interface MemoryEventRepository {
   findAsset(familyId: string, assetTypeId: string): Promise<AssetType | null>;
   findReason(familyId: string, reasonCodeId: string): Promise<ReasonCode | null>;
   findBalance(familyId: string, childId: string, assetTypeId: string): Promise<Balance | null>;
+  findEvent(familyId: string, eventId: string): Promise<EventLog | null>;
   listEvents(query: {
     familyId: string;
     childId?: string;

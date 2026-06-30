@@ -51,6 +51,17 @@ describe('LogsScreen', () => {
 
     expect(onFiltersChange).toHaveBeenCalledWith({ eventType: 'reward' });
   });
+
+  it('starts adjustment from original log item', () => {
+    const onCreateAdjustment = jest.fn();
+    const tree = create(<LogsScreen events={[createEvent({ assetName: '星星' })]} onCreateAdjustment={onCreateAdjustment} />);
+
+    act(() => {
+      findButton(tree.root, '新增修正').props.onPress();
+    });
+
+    expect(onCreateAdjustment).toHaveBeenCalledWith('event-1');
+  });
 });
 
 function findText(root: ReactTestInstance, text: string) {

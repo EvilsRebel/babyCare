@@ -1,10 +1,11 @@
-import { assertCanConsume, calculateEventDelta } from '@/domain/events';
+import { assertCanConsume, buildAdjustmentInput, calculateEventDelta } from '@/domain/events';
 import type {
   AssetSnapshot,
   AssetType,
   Balance,
   BalanceDirection,
   Child,
+  CreateAdjustmentInput,
   CreateEventInput,
   CreateEventResult,
   EventLog,
@@ -23,6 +24,7 @@ export interface EventRepository {
   findAsset(familyId: string, assetTypeId: string): Promise<AssetType | null>;
   findReason(familyId: string, reasonCodeId: string): Promise<ReasonCode | null>;
   findBalance(familyId: string, childId: string, assetTypeId: string): Promise<Balance | null>;
+  findEvent(familyId: string, eventId: string): Promise<EventLog | null>;
   listEvents(query: EventListQuery): Promise<EventLog[]>;
   createEvent(input: Omit<EventLog, 'id'>): Promise<EventLog>;
   updateBalance(input: Omit<Balance, 'id'>): Promise<Balance>;
@@ -39,12 +41,17 @@ interface CreateEventServiceInput extends CreateEventInput {
   userId: string;
 }
 
+interface CreateAdjustmentServiceInput extends CreateAdjustmentInput {
+  userId: string;
+}
+
 interface ListEventsServiceInput extends ListEventsInput {
   userId: string;
 }
 
 interface EventService {
   createEvent(input: CreateEventServiceInput): Promise<CreateEventResult>;
+  createAdjustment(input: CreateAdjustmentServiceInput): Promise<CreateEventResult>;
   listEvents(input: ListEventsServiceInput): Promise<PagedResult<EventLog>>;
 }
 
@@ -99,6 +106,50 @@ export function createEventService(options: CreateEventServiceOptions): EventSer
       return { event, balance: updatedBalance };
     },
 
+    async createAdjustment(input: CreateAdjustmentServiceInput): Promise<CreateEventResult> {
+      await assertFamilyMember({ repository: options.repository, userId: input.userId, familyId: input.familyId });
+
+      const originalEvent = await options.repository.findEvent(input.familyId, input.relatedEventId);
+
+      if (!originalEvent) {
+        throw new ServerError('VALIDATION_ERROR');
+      }
+
+      const adjustmentInput = buildAdjustmentInput({ originalEvent, amount: input.amount, note: input.note });
+      const balance = await options.repository.findBalance(input.familyId, adjustmentInput.childId, adjustmentInput.assetTypeId);
+      const currentBalance = balance?.balance ?? 0;
+      const delta = calculateEventDelta({
+        eventType: adjustmentInput.eventType,
+        direction: adjustmentInput.direction,
+        amount: adjustmentInput.amount,
+      });
+      const now = options.now();
+      const event = await options.repository.createEvent({
+        familyId: adjustmentInput.familyId,
+        childId: adjustmentInput.childId,
+        assetTypeId: adjustmentInput.assetTypeId,
+        assetSnapshot: originalEvent.assetSnapshot,
+        eventType: adjustmentInput.eventType,
+        direction: adjustmentInput.direction,
+        amount: adjustmentInput.amount,
+        reasonCodeId: originalEvent.reasonCodeId,
+        reasonSnapshot: originalEvent.reasonSnapshot,
+        note: adjustmentInput.note,
+        relatedEventId: adjustmentInput.relatedEventId,
+        createdBy: input.userId,
+        createdAt: now,
+      });
+      const updatedBalance = await options.repository.updateBalance({
+        familyId: input.familyId,
+        childId: adjustmentInput.childId,
+        assetTypeId: adjustmentInput.assetTypeId,
+        balance: currentBalance + delta,
+        updatedAt: now,
+      });
+
+      return { event, balance: updatedBalance };
+    },
+
     async listEvents(input: ListEventsServiceInput): Promise<PagedResult<EventLog>> {
       await assertFamilyMember({ repository: options.repository, userId: input.userId, familyId: input.familyId });
 
@@ -120,6 +171,18 @@ export function createEventService(options: CreateEventServiceOptions): EventSer
         pageSize: input.pageSize,
       };
     },
+  };
+}
+
+export function createCreateAdjustmentHandler(service: Pick<EventService, 'createAdjustment'>) {
+  return (request: HandlerInput<CreateAdjustmentInput>): Promise<CreateEventResult> => {
+    return service.createAdjustment({
+      userId: request.userId,
+      familyId: request.input.familyId,
+      relatedEventId: request.input.relatedEventId,
+      amount: request.input.amount,
+      note: request.input.note,
+    });
   };
 }
 

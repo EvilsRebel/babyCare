@@ -6,9 +6,10 @@ import { StaticScreen } from './screenFactory';
 interface LogsScreenProps {
   events?: EventLog[];
   onFiltersChange?: (filters: { eventType?: EventType }) => void;
+  onCreateAdjustment?: (eventId: string) => void;
 }
 
-export function LogsScreen({ events = [], onFiltersChange }: LogsScreenProps) {
+export function LogsScreen({ events = [], onFiltersChange, onCreateAdjustment }: LogsScreenProps) {
   return (
     <StaticScreen
       title="日志"
@@ -18,13 +19,13 @@ export function LogsScreen({ events = [], onFiltersChange }: LogsScreenProps) {
       <Button title="只看惩罚" onPress={() => onFiltersChange?.({ eventType: 'penalty' })} />
       <Button title="只看消费" onPress={() => onFiltersChange?.({ eventType: 'consume' })} />
       {events.map((event) => (
-        <EventListItem key={event.id} event={event} />
+        <EventListItem key={event.id} event={event} onCreateAdjustment={onCreateAdjustment} />
       ))}
     </StaticScreen>
   );
 }
 
-function EventListItem({ event }: { event: EventLog }) {
+function EventListItem({ event, onCreateAdjustment }: { event: EventLog; onCreateAdjustment?: (eventId: string) => void }) {
   return (
     <>
       <Text>{getEventTypeLabel(event.eventType)}</Text>
@@ -34,6 +35,7 @@ function EventListItem({ event }: { event: EventLog }) {
       <Text>{`备注：${event.note}`}</Text>
       <Text>{`时间：${formatEventTime(event.createdAt)}`}</Text>
       {event.relatedEventId ? <Text>{`修正原事件：${event.relatedEventId}`}</Text> : null}
+      <Button title="新增修正" onPress={() => onCreateAdjustment?.(event.id)} />
     </>
   );
 }
