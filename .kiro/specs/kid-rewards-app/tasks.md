@@ -25,7 +25,7 @@
 
 ## 任务
 
-- [ ] 1. 初始化 Expo React Native 应用基础
+- [x] 1. 初始化 Expo React Native 应用基础
   - 创建 Expo + TypeScript 项目文件。
   - 新增基础目录结构：`src/app`、`src/screens`、`src/api`、`src/domain`、`src/components`、`src/hooks`、`src/types`。
   - 配置导航骨架，包含登录栈和主 Tab 栈。
@@ -34,7 +34,7 @@
   - 验证应用可通过 Expo dev 模式启动。
   - _关联需求：15, 17_
 
-- [ ] 2. 增加共享领域类型
+- [x] 2. 增加共享领域类型
   - 定义 `User`、`Family`、`FamilyMember`、`Child`、`AssetType`、`ReasonCode`、`EventLog`、`Balance`、`BalanceSummary`、`TrendResult` 类型。
   - 定义事件枚举：`reward`、`penalty`、`consume`、`adjustment`。
   - 定义 API client 和云函数共用的请求/响应类型。
@@ -42,7 +42,7 @@
   - 保证业务记录中 `familyId`、`childId`、`assetTypeId` 必填。
   - _关联需求：2, 3, 4, 5, 13, 14, 16_
 
-- [ ] 3. 实现事件领域规则并补测试
+- [x] 3. 实现事件领域规则并补测试
   - 增加奖励 delta 为正数的测试。
   - 增加惩罚 delta 为负数且允许负余额的测试。
   - 增加消费 delta 为负数且余额不足会被拒绝的测试。
@@ -51,7 +51,7 @@
   - 领域代码不得导入 CloudBase SDK。
   - _关联需求：6, 7, 8, 9, 13, 14_
 
-- [ ] 4. 建立 CloudBase App/API 边界
+- [x] 4. 建立 CloudBase App/API 边界
   - 只在 API 层初始化 CloudBase client。
   - 增加与 `design.md` 匹配的 `ApiClient` 接口。
   - 增加 auth、family、children、assets、reasons、events、balances、stats API 方法。
@@ -59,7 +59,7 @@
   - 增加测试或 mock，证明页面可依赖 `ApiClient`，不需要导入 CloudBase SDK。
   - _关联需求：1, 14, 15_
 
-- [ ] 5. 实现微信登录流程
+- [x] 5. 实现微信登录流程
   - 增加 `LoginScreen`，包含应用名称、说明、登录按钮、loading 状态、重试状态。
   - 实现 `auth.loginWithWechat` 云函数契约。
   - 登录后创建或更新用户资料。
@@ -69,7 +69,7 @@
   - 已登录且已有家庭的用户路由到首页。
   - _关联需求：1, 2_
 
-- [ ] 6. 实现家庭初始化和访问控制
+- [x] 6. 实现家庭初始化和访问控制
   - 创建 `family.createFamily` 云函数。
   - 保存家庭记录，并将当前用户绑定为管理员成员。
   - 初始化默认资产“星星”。
@@ -79,7 +79,7 @@
   - 增加跨家庭访问拒绝的服务测试。
   - _关联需求：2, 4, 5, 14_
 
-- [ ] 7. 实现小朋友档案设置
+- [x] 7. 实现小朋友档案设置
   - 增加小朋友姓名和可选头像/颜色的初始化步骤。
   - 增加设置页中的当前小朋友编辑区。
   - 实现 `children.saveChild` 云函数。
@@ -88,7 +88,7 @@
   - 增加小朋友姓名非空校验。
   - _关联需求：3_
 
-- [ ] 8. 实现资产类型管理
+- [x] 8. 实现资产类型管理
   - 增加设置页资产类型列表、创建、编辑、启用、停用 UI。
   - 实现 `assets.listAssets` 和 `assets.saveAsset` 云函数。
   - 强制资产编码在同一家庭内唯一。
@@ -97,7 +97,7 @@
   - 增加家庭内资产查询和重复编码拒绝测试。
   - _关联需求：4, 11_
 
-- [ ] 9. 实现原因枚举管理
+- [x] 9. 实现原因枚举管理
   - 增加设置页原因列表，按奖励、惩罚、消费过滤。
   - 增加原因名称、默认数量、资产类型、排序、状态的创建/编辑表单。
   - 实现 `reasons.listReasons` 和 `reasons.saveReason` 云函数。

@@ -1,5 +1,5 @@
 import { act, create, ReactTestInstance } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Button, Text } from 'react-native';
 
 import { AppNavigator } from './AppNavigator';
 
@@ -7,11 +7,39 @@ jest.mock('./AuthNavigator', () => {
   const React = require('react');
   const { Button, Text, View } = require('react-native');
 
+  function createLoginResult(overrides = {}) {
+    return {
+      user: {
+        id: 'user-1',
+        openId: 'openid-1',
+        nickname: '家长',
+        avatarUrl: 'https://example.com/avatar.png',
+        defaultFamilyId: 'family-1',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+      defaultFamilyId: 'family-1',
+      needsOnboarding: false,
+      ...overrides,
+    };
+  }
+
   return {
-    AuthNavigator: ({ onEnterApp }: { onEnterApp: () => void }) => (
+    AuthNavigator: ({ onLoginSuccess }: { onLoginSuccess: (result: unknown) => void }) => (
       <View>
         <Text>auth-stack</Text>
-        <Button title="进入应用（开发）" onPress={onEnterApp} />
+        <Button title="登录成功进入首页" onPress={() => onLoginSuccess(createLoginResult())} />
+        <Button
+          title="登录成功进入初始化"
+          onPress={() =>
+            onLoginSuccess(
+              createLoginResult({
+                defaultFamilyId: undefined,
+                needsOnboarding: true,
+              }),
+            )
+          }
+        />
       </View>
     ),
   };
@@ -26,6 +54,19 @@ jest.mock('./MainTabs', () => {
       <View>
         <Text>main-tabs</Text>
         <Button title="退出到登录（开发）" onPress={onSignOut} />
+      </View>
+    ),
+  };
+});
+
+jest.mock('@/screens/OnboardingScreen', () => {
+  const React = require('react');
+  const { Text, View } = require('react-native');
+
+  return {
+    OnboardingScreen: () => (
+      <View>
+        <Text>onboarding-flow</Text>
       </View>
     ),
   };
@@ -46,20 +87,37 @@ describe('AppNavigator', () => {
 
     expect(findText(tree.root, 'auth-stack')).toHaveLength(1);
     expect(findText(tree.root, 'main-tabs')).toHaveLength(0);
+    expect(findText(tree.root, 'onboarding-flow')).toHaveLength(0);
   });
 
-  it('switches to main tabs through the development entry', () => {
+  it('switches to main tabs after login succeeds with a family', () => {
     const tree = renderNavigator();
-    const enterAppButton = tree.root.findByProps({
-      title: '进入应用（开发）',
+    const loginButton = tree.root.findByProps({
+      title: '登录成功进入首页',
     }) as ReactTestInstance & { props: { onPress: () => void } };
 
     act(() => {
-      enterAppButton.props.onPress();
+      loginButton.props.onPress();
     });
 
     expect(findText(tree.root, 'main-tabs')).toHaveLength(1);
     expect(findText(tree.root, 'auth-stack')).toHaveLength(0);
+    expect(findText(tree.root, 'onboarding-flow')).toHaveLength(0);
+  });
+
+  it('switches to onboarding when login succeeds without a family', () => {
+    const tree = renderNavigator();
+    const loginButton = tree.root.findByProps({
+      title: '登录成功进入初始化',
+    }) as ReactTestInstance & { props: { onPress: () => void } };
+
+    act(() => {
+      loginButton.props.onPress();
+    });
+
+    expect(findText(tree.root, 'onboarding-flow')).toHaveLength(1);
+    expect(findText(tree.root, 'auth-stack')).toHaveLength(0);
+    expect(findText(tree.root, 'main-tabs')).toHaveLength(0);
   });
 
   it('shows main tabs when bootstrapped with a signed-in session', () => {
@@ -84,7 +142,7 @@ describe('AppNavigator', () => {
   });
 });
 
-function renderNavigator(initialSessionState?: 'auth' | 'main') {
+function renderNavigator(initialSessionState?: 'auth' | 'onboarding' | 'main') {
   let tree: ReturnType<typeof create>;
 
   act(() => {

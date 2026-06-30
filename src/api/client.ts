@@ -1,0 +1,46 @@
+import type {
+  ApiClient,
+  AppContext,
+  AssetType,
+  BalanceSummary,
+  BalanceSummaryInput,
+  Child,
+  CreateAdjustmentInput,
+  CreateEventInput,
+  CreateEventResult,
+  CreateFamilyInput,
+  Family,
+  ListEventsInput,
+  ListReasonsInput,
+  PagedResult,
+  ReasonCode,
+  SaveAssetInput,
+  SaveChildInput,
+  SaveReasonInput,
+  TrendInput,
+  TrendResult,
+  EventLog,
+  LoginResult,
+} from '@/types';
+
+import type { CloudFunctionCaller } from './cloudFunctions';
+
+export function createApiClient(caller: CloudFunctionCaller): ApiClient {
+  return {
+    loginWithWechat: () => caller.callFunction<LoginResult>('auth.loginWithWechat'),
+    getCurrentContext: () => caller.callFunction<AppContext>('family.getCurrentContext'),
+    createFamily: (input: CreateFamilyInput) => caller.callFunction<Family>('family.createFamily', input),
+    saveChild: (input: SaveChildInput) => caller.callFunction<Child>('children.saveChild', input),
+    listAssets: (familyId: string) => caller.callFunction<AssetType[]>('assets.listAssets', { familyId }),
+    saveAsset: (input: SaveAssetInput) => caller.callFunction<AssetType>('assets.saveAsset', input),
+    listReasons: (input: ListReasonsInput) => caller.callFunction<ReasonCode[]>('reasons.listReasons', input),
+    saveReason: (input: SaveReasonInput) => caller.callFunction<ReasonCode>('reasons.saveReason', input),
+    createEvent: (input: CreateEventInput) => caller.callFunction<CreateEventResult>('events.createEvent', input),
+    createAdjustment: (input: CreateAdjustmentInput) =>
+      caller.callFunction<CreateEventResult>('events.createAdjustment', input),
+    listEvents: (input: ListEventsInput) => caller.callFunction<PagedResult<EventLog>>('events.listEvents', input),
+    getBalanceSummary: (input: BalanceSummaryInput) =>
+      caller.callFunction<BalanceSummary>('balances.getSummary', input),
+    getTrend: (input: TrendInput) => caller.callFunction<TrendResult>('stats.getTrend', input),
+  };
+}
