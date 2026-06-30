@@ -4,21 +4,25 @@ import { InviteLoginError, createInviteAuthService, createLoginWithInviteCodeHan
 import type { InviteLoginErrorCode } from './auth';
 
 describe('invite auth service', () => {
-  it('creates user, binds family member and consumes invite code', async () => {
+  it('creates user with stable login identity and consumes invite code once for first login', async () => {
     const repository = createMemoryInviteAuthRepository({
       families: [createFamily({ id: 'family-1' })],
       inviteCodes: [createInviteCode({ id: 'invite-1', familyId: 'family-1', codeHash: 'hash:FAMILY2026' })],
     });
     const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
 
-    const result = await service.loginWithInviteCode({ inviteCode: ' family2026 ', displayName: '妈妈' });
+    const result = await service.loginWithInviteCode({
+      inviteCode: ' family2026 ',
+      displayName: '妈妈',
+      loginIdentity: 'cloudbase:user-1',
+    });
 
     expect(result.defaultFamilyId).toBe('family-1');
     expect(result.needsOnboarding).toBe(false);
     expect(result.user).toEqual(
       expect.objectContaining({
         id: 'user-1',
-        openId: 'invite:invite-1:1',
+        openId: 'cloudbase:user-1',
         nickname: '妈妈',
         avatarUrl: '',
         defaultFamilyId: 'family-1',
@@ -28,12 +32,14 @@ describe('invite auth service', () => {
       expect.objectContaining({ familyId: 'family-1', userId: 'user-1', role: 'member', status: 'active' }),
     ]);
     expect(repository.inviteCodes[0]?.usedCount).toBe(1);
+    expect(repository.consumeInviteCodeCalls).toEqual([{ inviteCodeId: 'invite-1', now: createNow()() }]);
+    expect(repository.updateInviteCodeCalls).toHaveLength(0);
   });
 
-  it('updates existing invite user when the generated login identity already exists', async () => {
+  it('updates existing active member without consuming invite code again', async () => {
     const existingUser = createUser({
       id: 'user-existing',
-      openId: 'invite:invite-1:1',
+      openId: 'cloudbase:user-1',
       nickname: '旧昵称',
       defaultFamilyId: 'family-1',
     });
@@ -41,16 +47,41 @@ describe('invite auth service', () => {
       users: [existingUser],
       families: [createFamily({ id: 'family-1' })],
       members: [createMember({ familyId: 'family-1', userId: 'user-existing', role: 'member', status: 'active', createdAt: createNow()() })],
-      inviteCodes: [createInviteCode({ id: 'invite-1', familyId: 'family-1', codeHash: 'hash:FAMILY2026' })],
+      inviteCodes: [createInviteCode({ id: 'invite-1', familyId: 'family-1', codeHash: 'hash:FAMILY2026', usedCount: 1 })],
     });
     const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
 
-    const result = await service.loginWithInviteCode({ inviteCode: 'FAMILY2026', displayName: '新昵称' });
+    const result = await service.loginWithInviteCode({
+      inviteCode: 'FAMILY2026',
+      displayName: '新昵称',
+      loginIdentity: 'cloudbase:user-1',
+    });
 
     expect(result.user.id).toBe('user-existing');
     expect(result.user.nickname).toBe('新昵称');
     expect(repository.users).toHaveLength(1);
     expect(repository.members).toHaveLength(1);
+    expect(repository.inviteCodes[0]?.usedCount).toBe(1);
+    expect(repository.consumeInviteCodeCalls).toHaveLength(0);
+  });
+
+  it('rejects first login when atomic invite consume fails', async () => {
+    const repository = createMemoryInviteAuthRepository({
+      families: [createFamily({ id: 'family-1' })],
+      inviteCodes: [createInviteCode({ id: 'invite-1', familyId: 'family-1', codeHash: 'hash:FAMILY2026' })],
+      consumeInviteCodeResult: null,
+    });
+    const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
+
+    await expect(
+      service.loginWithInviteCode({
+        inviteCode: 'FAMILY2026',
+        loginIdentity: 'cloudbase:user-1',
+      }),
+    ).rejects.toThrow(new InviteLoginError('INVITE_CODE_LIMIT_REACHED'));
+
+    expect(repository.members).toHaveLength(0);
+    expect(repository.inviteCodes[0]?.usedCount).toBe(0);
   });
 
   it.each<[string, InviteLoginErrorCode]>([
@@ -60,7 +91,9 @@ describe('invite auth service', () => {
     const repository = createMemoryInviteAuthRepository({ families: [createFamily({ id: 'family-1' })] });
     const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
 
-    await expect(service.loginWithInviteCode({ inviteCode })).rejects.toThrow(new InviteLoginError(errorCode));
+    await expect(service.loginWithInviteCode({ inviteCode, loginIdentity: 'cloudbase:user-1' })).rejects.toThrow(
+      new InviteLoginError(errorCode),
+    );
   });
 
   it.each<[InviteCode, InviteLoginErrorCode]>([
@@ -74,7 +107,9 @@ describe('invite auth service', () => {
     });
     const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
 
-    await expect(service.loginWithInviteCode({ inviteCode: 'FAMILY2026' })).rejects.toThrow(new InviteLoginError(errorCode));
+    await expect(service.loginWithInviteCode({ inviteCode: 'FAMILY2026', loginIdentity: 'cloudbase:user-1' })).rejects.toThrow(
+      new InviteLoginError(errorCode),
+    );
   });
 
   it('uses invite family and ignores request familyId', async () => {
@@ -87,7 +122,8 @@ describe('invite auth service', () => {
     const result = await service.loginWithInviteCode({
       inviteCode: 'FAMILY2026',
       familyId: 'family-2',
-    } as unknown as { inviteCode: string });
+      loginIdentity: 'cloudbase:user-1',
+    } as unknown as { inviteCode: string; loginIdentity: string });
 
     expect(result.defaultFamilyId).toBe('family-1');
     expect(repository.members[0]?.familyId).toBe('family-1');
@@ -95,20 +131,25 @@ describe('invite auth service', () => {
 });
 
 describe('invite auth handler', () => {
-  it('passes only invite login input to service', async () => {
+  it('injects server login identity and strips request family override', async () => {
     const result = createLoginResult();
     const service = {
       loginWithInviteCode: jest.fn().mockResolvedValue(result),
     };
 
     await createLoginWithInviteCodeHandler(service)({
-      input: { inviteCode: 'FAMILY2026', displayName: '妈妈', familyId: 'family-2' } as unknown as {
+      auth: { loginIdentity: 'cloudbase:user-1' },
+      input: { inviteCode: 'FAMILY2026', displayName: '妈妈', familyId: 'family-2', loginIdentity: 'body-value' } as unknown as {
         inviteCode: string;
         displayName?: string;
       },
     });
 
-    expect(service.loginWithInviteCode).toHaveBeenCalledWith({ inviteCode: 'FAMILY2026', displayName: '妈妈' });
+    expect(service.loginWithInviteCode).toHaveBeenCalledWith({
+      inviteCode: 'FAMILY2026',
+      displayName: '妈妈',
+      loginIdentity: 'cloudbase:user-1',
+    });
   });
 });
 
@@ -118,6 +159,9 @@ function createMemoryInviteAuthRepository(initial: Partial<MemoryInviteAuthRepos
     families: initial.families ?? [],
     members: initial.members ?? [],
     inviteCodes: initial.inviteCodes ?? [],
+    consumeInviteCodeCalls: [],
+    updateInviteCodeCalls: [],
+    consumeInviteCodeResult: initial.consumeInviteCodeResult,
     async findInviteCodeByHash(codeHash) {
       return this.inviteCodes.find((inviteCode) => inviteCode.codeHash === codeHash) ?? null;
     },
@@ -146,7 +190,25 @@ function createMemoryInviteAuthRepository(initial: Partial<MemoryInviteAuthRepos
 
       return member;
     },
+    async consumeInviteCode(inviteCodeId, now) {
+      this.consumeInviteCodeCalls.push({ inviteCodeId, now });
+
+      if (this.consumeInviteCodeResult === null) {
+        return null;
+      }
+
+      const inviteCode = this.inviteCodes.find((item) => item.id === inviteCodeId);
+
+      if (!inviteCode || inviteCode.usedCount >= inviteCode.maxUses) {
+        return null;
+      }
+
+      inviteCode.usedCount += 1;
+      inviteCode.updatedAt = now;
+      return inviteCode;
+    },
     async updateInviteCode(input) {
+      this.updateInviteCodeCalls.push(input);
       const index = this.inviteCodes.findIndex((inviteCode) => inviteCode.id === input.id);
       this.inviteCodes[index] = input;
 
@@ -160,11 +222,15 @@ interface MemoryInviteAuthRepository {
   families: Family[];
   members: FamilyMember[];
   inviteCodes: InviteCode[];
+  consumeInviteCodeCalls: Array<{ inviteCodeId: string; now: Date }>;
+  updateInviteCodeCalls: InviteCode[];
+  consumeInviteCodeResult?: InviteCode | null;
   findInviteCodeByHash(codeHash: string): Promise<InviteCode | null>;
   findFamily(familyId: string): Promise<Family | null>;
   saveUser(input: Omit<User, 'id'>): Promise<User>;
   findActiveMember(familyId: string, userId: string): Promise<FamilyMember | null>;
   createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember>;
+  consumeInviteCode(inviteCodeId: string, now: Date): Promise<InviteCode | null>;
   updateInviteCode(input: InviteCode): Promise<InviteCode>;
 }
 
@@ -188,7 +254,7 @@ function createFamily(input: Partial<Family> & Pick<Family, 'id'>): Family {
 
 function createUser(input: Partial<User> & Pick<User, 'id'>): User {
   return {
-    openId: 'invite:invite-1:1',
+    openId: 'cloudbase:user-1',
     nickname: '家长',
     avatarUrl: '',
     defaultFamilyId: 'family-1',
