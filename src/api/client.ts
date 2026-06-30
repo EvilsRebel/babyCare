@@ -22,6 +22,8 @@ import type {
   TrendInput,
   TrendResult,
   EventLog,
+  LoginWithInviteCodeInput,
+  LoginWithInviteCodeResult,
   LoginResult,
 } from '@/types';
 
@@ -29,6 +31,8 @@ import type { CloudFunctionCaller } from './cloudFunctions';
 
 export function createApiClient(caller: CloudFunctionCaller): ApiClient {
   return {
+    loginWithInviteCode: (input: LoginWithInviteCodeInput) =>
+      caller.callFunction<LoginWithInviteCodeResult>('auth.loginWithInviteCode', input),
     loginWithWechat: () => caller.callFunction<LoginResult>('auth.loginWithWechat'),
     getCurrentContext: () => caller.callFunction<AppContext>('family.getCurrentContext'),
     createFamily: (input: CreateFamilyInput) => caller.callFunction<Family>('family.createFamily', input),

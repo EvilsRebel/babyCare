@@ -11,7 +11,9 @@ import type {
   Family,
   FamilyMember,
   FamilyMemberRole,
+  InviteCode,
   LoginResult,
+  LoginWithInviteCodeInput,
   PagedResult,
   ReasonCode,
   TrendInput,
@@ -22,13 +24,13 @@ import type {
 describe('shared type exports', () => {
   it('keeps the expected type surface available for compile-time use', () => {
     const eventType: EventType = 'reward';
-    const role: FamilyMemberRole = 'admin';
+    const role: FamilyMemberRole = 'member';
 
     const user: User = {
       id: 'user-1',
-      openId: 'openid-1',
+      openId: 'invite:invite-1:1',
       nickname: '家长',
-      avatarUrl: 'https://example.com/avatar.png',
+      avatarUrl: '',
       defaultFamilyId: 'family-1',
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -49,6 +51,25 @@ describe('shared type exports', () => {
       role,
       status: 'active',
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    };
+
+    const inviteCode: InviteCode = {
+      id: 'invite-1',
+      familyId: family.id,
+      codeHash: 'hash:FAMILY2026',
+      role: 'member',
+      status: 'active',
+      expiresAt: new Date('2026-02-01T00:00:00.000Z'),
+      maxUses: 5,
+      usedCount: 1,
+      createdBy: user.id,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+    };
+
+    const loginWithInviteCodeInput: LoginWithInviteCodeInput = {
+      inviteCode: 'FAMILY2026',
+      displayName: '妈妈',
     };
 
     const child: Child = {
@@ -192,6 +213,8 @@ describe('shared type exports', () => {
     };
 
     expect(member.familyId).toBe(family.id);
+    expect(inviteCode.familyId).toBe(family.id);
+    expect(loginWithInviteCodeInput.inviteCode).toBe('FAMILY2026');
     expect(child.familyId).toBe(family.id);
     expect(loginResult.defaultFamilyId).toBe(family.id);
     expect(appContext.family?.id).toBe(family.id);

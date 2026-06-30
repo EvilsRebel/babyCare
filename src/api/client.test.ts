@@ -1,4 +1,4 @@
-import type { CreateFamilyInput, LoginResult } from '@/types';
+import type { CreateFamilyInput, LoginResult, LoginWithInviteCodeInput } from '@/types';
 import { createApiClient } from './client';
 import type { CloudFunctionCaller, CloudFunctionName } from './cloudFunctions';
 
@@ -6,12 +6,13 @@ describe('createApiClient', () => {
   it('maps auth and context methods to cloud functions', async () => {
     const calls: Array<{ name: CloudFunctionName; data: unknown }> = [];
     const apiClient = createApiClient(createFakeCaller(calls));
+    const inviteInput: LoginWithInviteCodeInput = { inviteCode: 'FAMILY2026', displayName: '妈妈' };
 
-    await apiClient.loginWithWechat();
+    await apiClient.loginWithInviteCode(inviteInput);
     await apiClient.getCurrentContext();
 
     expect(calls).toEqual([
-      { name: 'auth.loginWithWechat', data: undefined },
+      { name: 'auth.loginWithInviteCode', data: inviteInput },
       { name: 'family.getCurrentContext', data: undefined },
     ]);
   });
@@ -93,13 +94,13 @@ function createFakeCaller(calls: Array<{ name: CloudFunctionName; data: unknown 
 }
 
 function createResult(name: CloudFunctionName): unknown {
-  if (name === 'auth.loginWithWechat') {
+  if (name === 'auth.loginWithInviteCode') {
     const loginResult: LoginResult = {
       user: {
         id: 'user-1',
-        openId: 'openid-1',
+        openId: 'invite:invite-1:1',
         nickname: '家长',
-        avatarUrl: 'https://example.com/avatar.png',
+        avatarUrl: '',
         defaultFamilyId: 'family-1',
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-01T00:00:00.000Z'),

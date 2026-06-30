@@ -21,6 +21,15 @@ export interface LoginResult {
   needsOnboarding: boolean;
 }
 
+export interface LoginWithInviteCodeInput {
+  /** 邀请码明文 */
+  inviteCode: string;
+  /** 用户展示昵称 */
+  displayName?: string;
+}
+
+export type LoginWithInviteCodeResult = LoginResult;
+
 export interface AppContext {
   /** 当前登录用户 */
   user: User;
@@ -194,6 +203,8 @@ export interface PagedResult<T> {
 }
 
 export interface ApiClient {
+  /** 使用邀请码完成登录 */
+  loginWithInviteCode(input: LoginWithInviteCodeInput): Promise<LoginWithInviteCodeResult>;
   /** 使用微信完成登录 */
   loginWithWechat(): Promise<LoginResult>;
   /** 获取当前应用上下文 */

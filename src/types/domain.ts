@@ -2,12 +2,13 @@ export type EventType = 'reward' | 'penalty' | 'consume' | 'adjustment';
 export type ReasonEventType = Exclude<EventType, 'adjustment'>;
 export type BalanceDirection = 'increase' | 'decrease';
 export type RecordStatus = 'active' | 'disabled';
-export type FamilyMemberRole = 'admin';
+export type FamilyMemberRole = 'admin' | 'member';
+export type InviteCodeStatus = RecordStatus;
 
 export interface User {
   /** 用户 ID */
   id: string;
-  /** 微信 openId */
+  /** 登录身份标识 */
   openId: string;
   /** 用户昵称 */
   nickname: string;
@@ -47,6 +48,31 @@ export interface FamilyMember {
   status: RecordStatus;
   /** 创建时间 */
   createdAt: Date;
+}
+
+export interface InviteCode {
+  /** 邀请码记录 ID */
+  id: string;
+  /** 所属家庭 ID */
+  familyId: string;
+  /** 邀请码 hash */
+  codeHash: string;
+  /** 加入家庭后的角色 */
+  role: FamilyMemberRole;
+  /** 邀请码状态 */
+  status: InviteCodeStatus;
+  /** 过期时间 */
+  expiresAt: Date;
+  /** 最大使用次数 */
+  maxUses: number;
+  /** 已使用次数 */
+  usedCount: number;
+  /** 创建人用户 ID */
+  createdBy: string;
+  /** 创建时间 */
+  createdAt: Date;
+  /** 更新时间 */
+  updatedAt: Date;
 }
 
 export interface Child {

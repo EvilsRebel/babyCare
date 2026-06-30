@@ -1,4 +1,5 @@
 export type CloudFunctionName =
+  | 'auth.loginWithInviteCode'
   | 'auth.loginWithWechat'
   | 'family.getCurrentContext'
   | 'family.createFamily'

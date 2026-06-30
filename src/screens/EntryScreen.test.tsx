@@ -202,6 +202,7 @@ function createFakeApiClient(overrides: Partial<ApiClient> = {}): ApiClient {
   const fn = jest.fn().mockResolvedValue({});
 
   return {
+    loginWithInviteCode: fn,
     loginWithWechat: fn,
     getCurrentContext: fn,
     createFamily: fn,
