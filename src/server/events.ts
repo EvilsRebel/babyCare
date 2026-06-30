@@ -9,6 +9,8 @@ import type {
   CreateEventResult,
   EventLog,
   FamilyMember,
+  ListEventsInput,
+  PagedResult,
   ReasonCode,
   ReasonSnapshot,
 } from '@/types';
@@ -21,9 +23,12 @@ export interface EventRepository {
   findAsset(familyId: string, assetTypeId: string): Promise<AssetType | null>;
   findReason(familyId: string, reasonCodeId: string): Promise<ReasonCode | null>;
   findBalance(familyId: string, childId: string, assetTypeId: string): Promise<Balance | null>;
+  listEvents(query: EventListQuery): Promise<EventLog[]>;
   createEvent(input: Omit<EventLog, 'id'>): Promise<EventLog>;
   updateBalance(input: Omit<Balance, 'id'>): Promise<Balance>;
 }
+
+interface EventListQuery extends Omit<ListEventsInput, 'page' | 'pageSize'> {}
 
 interface CreateEventServiceOptions {
   repository: EventRepository;
@@ -34,8 +39,13 @@ interface CreateEventServiceInput extends CreateEventInput {
   userId: string;
 }
 
+interface ListEventsServiceInput extends ListEventsInput {
+  userId: string;
+}
+
 interface EventService {
   createEvent(input: CreateEventServiceInput): Promise<CreateEventResult>;
+  listEvents(input: ListEventsServiceInput): Promise<PagedResult<EventLog>>;
 }
 
 interface HandlerInput<TInput> {
@@ -88,6 +98,44 @@ export function createEventService(options: CreateEventServiceOptions): EventSer
 
       return { event, balance: updatedBalance };
     },
+
+    async listEvents(input: ListEventsServiceInput): Promise<PagedResult<EventLog>> {
+      await assertFamilyMember({ repository: options.repository, userId: input.userId, familyId: input.familyId });
+
+      const events = await options.repository.listEvents({
+        familyId: input.familyId,
+        childId: input.childId,
+        assetTypeId: input.assetTypeId,
+        eventType: input.eventType,
+        startDate: input.startDate,
+        endDate: input.endDate,
+      });
+      const sortedEvents = [...events].sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+      const startIndex = (input.page - 1) * input.pageSize;
+
+      return {
+        items: sortedEvents.slice(startIndex, startIndex + input.pageSize),
+        total: sortedEvents.length,
+        page: input.page,
+        pageSize: input.pageSize,
+      };
+    },
+  };
+}
+
+export function createListEventsHandler(service: Pick<EventService, 'listEvents'>) {
+  return (request: HandlerInput<ListEventsInput>): Promise<PagedResult<EventLog>> => {
+    return service.listEvents({
+      userId: request.userId,
+      familyId: request.input.familyId,
+      childId: request.input.childId,
+      assetTypeId: request.input.assetTypeId,
+      eventType: request.input.eventType,
+      startDate: request.input.startDate,
+      endDate: request.input.endDate,
+      page: request.input.page,
+      pageSize: request.input.pageSize,
+    });
   };
 }
 

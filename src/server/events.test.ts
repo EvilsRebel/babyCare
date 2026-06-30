@@ -2,7 +2,7 @@ import { EventRuleError } from '@/domain/events';
 import type { AssetType, Balance, Child, EventLog, FamilyMember, ReasonCode } from '@/types';
 
 import { ServerError } from './family';
-import { createCreateEventHandler, createEventService } from './events';
+import { createCreateEventHandler, createEventService, createListEventsHandler } from './events';
 
 describe('event service', () => {
   it('creates reward event and updates balance after writing event log', async () => {
@@ -177,7 +177,71 @@ describe('event service', () => {
   });
 });
 
+describe('event list service', () => {
+  it('lists events with filters, pagination and createdAt descending order', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+      events: [
+        createEvent({ id: 'event-old', familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', eventType: 'reward', createdAt: new Date('2026-01-01T08:00:00.000Z') }),
+        createEvent({ id: 'event-new', familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', eventType: 'reward', createdAt: new Date('2026-01-02T08:00:00.000Z') }),
+        createEvent({ id: 'event-penalty', familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1', eventType: 'penalty', createdAt: new Date('2026-01-03T08:00:00.000Z') }),
+        createEvent({ id: 'event-other-asset', familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-2', eventType: 'reward', createdAt: new Date('2026-01-04T08:00:00.000Z') }),
+        createEvent({ id: 'event-other-family', familyId: 'family-2', childId: 'child-1', assetTypeId: 'asset-1', eventType: 'reward', createdAt: new Date('2026-01-05T08:00:00.000Z') }),
+      ],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    const result = await service.listEvents({
+      userId: 'user-1',
+      familyId: 'family-1',
+      childId: 'child-1',
+      assetTypeId: 'asset-1',
+      eventType: 'reward',
+      startDate: '2026-01-01',
+      endDate: '2026-01-02',
+      page: 1,
+      pageSize: 1,
+    });
+
+    expect(result.items.map((event) => event.id)).toEqual(['event-new']);
+    expect(result.total).toBe(2);
+    expect(result.page).toBe(1);
+    expect(result.pageSize).toBe(1);
+  });
+
+  it('rejects cross-family access before listing events', async () => {
+    const repository = createMemoryEventRepository({
+      members: [createMember({ familyId: 'family-1', userId: 'user-1' })],
+    });
+    const service = createEventService({ repository, now: createNow() });
+
+    await expect(service.listEvents({ userId: 'user-1', familyId: 'family-2', page: 1, pageSize: 20 })).rejects.toThrow(
+      new ServerError('FORBIDDEN'),
+    );
+  });
+});
+
 describe('event handlers', () => {
+  it('uses session userId for list handler', async () => {
+    const result = { items: [createEvent({ familyId: 'family-1' })], total: 1, page: 1, pageSize: 20 };
+    const service = {
+      listEvents: jest.fn().mockResolvedValue(result),
+    };
+
+    await createListEventsHandler(service)({
+      userId: 'session-user',
+      input: { familyId: 'family-1', eventType: 'reward', page: 1, pageSize: 20 },
+    });
+
+    expect(service.listEvents).toHaveBeenCalledWith({
+      userId: 'session-user',
+      familyId: 'family-1',
+      eventType: 'reward',
+      page: 1,
+      pageSize: 20,
+    });
+  });
+
   it('uses session userId for create handler', async () => {
     const result = { event: createEvent({ familyId: 'family-1' }), balance: createBalance({ familyId: 'family-1' }) };
     const service = {
@@ -236,6 +300,20 @@ function createMemoryEventRepository(initial: Partial<MemoryEventRepository> = {
         return balance.familyId === familyId && balance.childId === childId && balance.assetTypeId === assetTypeId;
       }) ?? null;
     },
+    async listEvents(query) {
+      return this.events.filter((event) => {
+        const eventDate = event.createdAt.toISOString().slice(0, 10);
+
+        return (
+          event.familyId === query.familyId &&
+          (!query.childId || event.childId === query.childId) &&
+          (!query.assetTypeId || event.assetTypeId === query.assetTypeId) &&
+          (!query.eventType || event.eventType === query.eventType) &&
+          (!query.startDate || eventDate >= query.startDate) &&
+          (!query.endDate || eventDate <= query.endDate)
+        );
+      });
+    },
     async createEvent(input) {
       const event = createEvent({ id: `event-${this.events.length + 1}`, ...input });
       this.operations.push('createEvent');
@@ -274,6 +352,14 @@ interface MemoryEventRepository {
   findAsset(familyId: string, assetTypeId: string): Promise<AssetType | null>;
   findReason(familyId: string, reasonCodeId: string): Promise<ReasonCode | null>;
   findBalance(familyId: string, childId: string, assetTypeId: string): Promise<Balance | null>;
+  listEvents(query: {
+    familyId: string;
+    childId?: string;
+    assetTypeId?: string;
+    eventType?: EventLog['eventType'];
+    startDate?: string;
+    endDate?: string;
+  }): Promise<EventLog[]>;
   createEvent(input: Omit<EventLog, 'id'>): Promise<EventLog>;
   updateBalance(input: Omit<Balance, 'id'>): Promise<Balance>;
 }

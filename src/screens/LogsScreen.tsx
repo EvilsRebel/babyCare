@@ -1,24 +1,59 @@
-import { Text } from 'react-native';
+import { Button, Text } from 'react-native';
 
-import type { EventLog } from '@/types';
+import type { EventLog, EventType } from '@/types';
 import { StaticScreen } from './screenFactory';
 
 interface LogsScreenProps {
   events?: EventLog[];
+  onFiltersChange?: (filters: { eventType?: EventType }) => void;
 }
 
-export function LogsScreen({ events = [] }: LogsScreenProps) {
+export function LogsScreen({ events = [], onFiltersChange }: LogsScreenProps) {
   return (
     <StaticScreen
       title="日志"
-      description="这里预留事件日志列表，事件日志是事实来源。"
+      description="这里展示事件日志列表，事件日志是事实来源。"
     >
+      <Button title="只看奖励" onPress={() => onFiltersChange?.({ eventType: 'reward' })} />
+      <Button title="只看惩罚" onPress={() => onFiltersChange?.({ eventType: 'penalty' })} />
+      <Button title="只看消费" onPress={() => onFiltersChange?.({ eventType: 'consume' })} />
       {events.map((event) => (
-        <Text key={`${event.id}-asset`}>{event.assetSnapshot.name}</Text>
-      ))}
-      {events.map((event) => (
-        <Text key={`${event.id}-reason`}>{event.reasonSnapshot.name}</Text>
+        <EventListItem key={event.id} event={event} />
       ))}
     </StaticScreen>
   );
+}
+
+function EventListItem({ event }: { event: EventLog }) {
+  return (
+    <>
+      <Text>{getEventTypeLabel(event.eventType)}</Text>
+      <Text>{event.assetSnapshot.name}</Text>
+      <Text>{event.reasonSnapshot.name}</Text>
+      <Text>{`数量：${event.amount}`}</Text>
+      <Text>{`备注：${event.note}`}</Text>
+      <Text>{`时间：${formatEventTime(event.createdAt)}`}</Text>
+      {event.relatedEventId ? <Text>{`修正原事件：${event.relatedEventId}`}</Text> : null}
+    </>
+  );
+}
+
+function getEventTypeLabel(eventType: EventType): string {
+  if (eventType === 'reward') {
+    return '奖励';
+  }
+
+  if (eventType === 'penalty') {
+    return '惩罚';
+  }
+
+  if (eventType === 'consume') {
+    return '消费';
+  }
+
+  return '修正';
+}
+
+function formatEventTime(date: Date): string {
+  return date.toISOString().slice(0, 16).replace('T', ' ');
 }
