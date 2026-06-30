@@ -187,6 +187,7 @@ function createFakeApiClient(overrides: Partial<ApiClient> = {}): ApiClient {
     createAdjustment: fn,
     listEvents: fn,
     getBalanceSummary: fn,
+    rebuildBalance: fn,
     getTrend: fn,
     ...overrides,
   };

@@ -11,6 +11,7 @@ export type CloudFunctionName =
   | 'events.createAdjustment'
   | 'events.listEvents'
   | 'balances.getSummary'
+  | 'balances.rebuildBalance'
   | 'stats.getTrend';
 
 export interface CloudFunctionCaller {

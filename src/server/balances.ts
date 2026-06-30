@@ -1,3 +1,4 @@
+import { calculateEventDelta } from '@/domain/events';
 import type { AssetType, Balance, BalanceSummary, BalanceTotals, Child, EventLog, FamilyMember, EventType } from '@/types';
 
 import { assertFamilyMember } from './family';
@@ -8,6 +9,8 @@ export interface BalanceRepository {
   listAssets(familyId: string): Promise<AssetType[]>;
   listBalances(familyId: string, childId: string): Promise<Balance[]>;
   listEventsForDay(familyId: string, childId: string, day: string): Promise<EventLog[]>;
+  listEventsForBalance(familyId: string, childId: string, assetTypeId: string): Promise<EventLog[]>;
+  updateBalance(input: Omit<Balance, 'id'>): Promise<Balance>;
 }
 
 interface CreateBalanceServiceOptions {
@@ -21,8 +24,16 @@ interface BalanceSummaryServiceInput {
   childId?: string;
 }
 
+interface RebuildBalanceServiceInput {
+  userId: string;
+  familyId: string;
+  childId: string;
+  assetTypeId: string;
+}
+
 interface BalanceService {
   getSummary(input: BalanceSummaryServiceInput): Promise<BalanceSummary>;
+  rebuildBalance(input: RebuildBalanceServiceInput): Promise<Balance>;
 }
 
 interface HandlerInput<TInput> {
@@ -33,6 +44,12 @@ interface HandlerInput<TInput> {
 interface BalanceSummaryHandlerInput {
   familyId: string;
   childId?: string;
+}
+
+interface RebuildBalanceHandlerInput {
+  familyId: string;
+  childId: string;
+  assetTypeId: string;
 }
 
 export function createBalanceService(options: CreateBalanceServiceOptions): BalanceService {
@@ -62,6 +79,32 @@ export function createBalanceService(options: CreateBalanceServiceOptions): Bala
         totals: aggregateTotals(events),
       };
     },
+
+    async rebuildBalance(input: RebuildBalanceServiceInput): Promise<Balance> {
+      await assertFamilyMember({ repository: options.repository, userId: input.userId, familyId: input.familyId });
+
+      const events = await options.repository.listEventsForBalance(input.familyId, input.childId, input.assetTypeId);
+      const rebuiltBalance = calculateBalance(events);
+
+      return options.repository.updateBalance({
+        familyId: input.familyId,
+        childId: input.childId,
+        assetTypeId: input.assetTypeId,
+        balance: rebuiltBalance,
+        updatedAt: options.now(),
+      });
+    },
+  };
+}
+
+export function createBalanceRebuildHandler(service: Pick<BalanceService, 'rebuildBalance'>) {
+  return (request: HandlerInput<RebuildBalanceHandlerInput>): Promise<Balance> => {
+    return service.rebuildBalance({
+      userId: request.userId,
+      familyId: request.input.familyId,
+      childId: request.input.childId,
+      assetTypeId: request.input.assetTypeId,
+    });
   };
 }
 
@@ -95,6 +138,16 @@ function createEmptyTotals(): BalanceTotals {
 
 function aggregateTotals(events: EventLog[]): BalanceTotals {
   return events.reduce((totals, event) => addEventTotal(totals, event), createEmptyTotals());
+}
+
+function calculateBalance(events: EventLog[]): number {
+  return sortEventsByCreatedAt(events).reduce((balance, event) => {
+    return balance + calculateEventDelta({ eventType: event.eventType, direction: event.direction, amount: event.amount });
+  }, 0);
+}
+
+function sortEventsByCreatedAt(events: EventLog[]): EventLog[] {
+  return [...events].sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
 }
 
 function addEventTotal(totals: BalanceTotals, event: EventLog): BalanceTotals {

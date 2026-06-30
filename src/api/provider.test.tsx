@@ -60,6 +60,7 @@ function createFakeApiClient(): ApiClient {
     createAdjustment: fn,
     listEvents: fn,
     getBalanceSummary: fn,
+    rebuildBalance: fn,
     getTrend: fn,
   };
 }

@@ -2,6 +2,7 @@ import type {
   ApiClient,
   AppContext,
   AssetType,
+  Balance,
   BalanceSummary,
   BalanceSummaryInput,
   Child,
@@ -14,6 +15,7 @@ import type {
   ListReasonsInput,
   PagedResult,
   ReasonCode,
+  RebuildBalanceInput,
   SaveAssetInput,
   SaveChildInput,
   SaveReasonInput,
@@ -41,6 +43,7 @@ export function createApiClient(caller: CloudFunctionCaller): ApiClient {
     listEvents: (input: ListEventsInput) => caller.callFunction<PagedResult<EventLog>>('events.listEvents', input),
     getBalanceSummary: (input: BalanceSummaryInput) =>
       caller.callFunction<BalanceSummary>('balances.getSummary', input),
+    rebuildBalance: (input: RebuildBalanceInput) => caller.callFunction<Balance>('balances.rebuildBalance', input),
     getTrend: (input: TrendInput) => caller.callFunction<TrendResult>('stats.getTrend', input),
   };
 }

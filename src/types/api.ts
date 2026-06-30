@@ -153,6 +153,15 @@ export interface BalanceSummaryInput {
   childId: string;
 }
 
+export interface RebuildBalanceInput {
+  /** 所属家庭 ID */
+  familyId: string;
+  /** 小朋友 ID */
+  childId: string;
+  /** 资产类型 ID */
+  assetTypeId: string;
+}
+
 export interface TrendInput {
   /** 所属家庭 ID */
   familyId: string;
@@ -209,6 +218,8 @@ export interface ApiClient {
   listEvents(input: ListEventsInput): Promise<PagedResult<EventLog>>;
   /** 查询余额汇总 */
   getBalanceSummary(input: BalanceSummaryInput): Promise<BalanceSummary>;
+  /** 重算单个资产余额 */
+  rebuildBalance(input: RebuildBalanceInput): Promise<Balance>;
   /** 查询趋势数据 */
   getTrend(input: TrendInput): Promise<TrendResult>;
 }

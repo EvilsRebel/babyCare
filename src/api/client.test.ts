@@ -54,6 +54,7 @@ describe('createApiClient', () => {
     await apiClient.createAdjustment({ familyId: 'family-1', relatedEventId: 'event-1', amount: 2, note: '记错了' });
     await apiClient.listEvents({ familyId: 'family-1', page: 1, pageSize: 20 });
     await apiClient.getBalanceSummary({ familyId: 'family-1', childId: 'child-1' });
+    await apiClient.rebuildBalance({ familyId: 'family-1', childId: 'child-1', assetTypeId: 'asset-1' });
     await apiClient.getTrend({
       familyId: 'family-1',
       childId: 'child-1',
@@ -73,6 +74,7 @@ describe('createApiClient', () => {
       'events.createAdjustment',
       'events.listEvents',
       'balances.getSummary',
+      'balances.rebuildBalance',
       'stats.getTrend',
     ]);
     expect(calls[0]?.data).toEqual(familyInput);
