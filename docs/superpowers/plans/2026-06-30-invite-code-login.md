@@ -342,6 +342,7 @@ EOF
 **Interfaces:**
 - Consumes: `InviteCode`, `LoginWithInviteCodeInput`, `LoginWithInviteCodeResult`, `User`, `Family`, `FamilyMember`.
 - Produces: `createInviteAuthService(options)`, `InviteAuthRepository`, `InviteLoginError`, `createLoginWithInviteCodeHandler(service)`.
+- Decision: repository exposes `saveUser(input: Omit<User, 'id'>): Promise<User>` so the service creates or updates the internal invite user without knowing DB-specific upsert syntax.
 
 - [ ] **Step 1: Write failing service tests**
 
@@ -378,6 +379,29 @@ describe('invite auth service', () => {
       expect.objectContaining({ familyId: 'family-1', userId: 'user-1', role: 'member', status: 'active' }),
     ]);
     expect(repository.inviteCodes[0]?.usedCount).toBe(1);
+  });
+
+  it('updates existing invite user when the generated login identity already exists', async () => {
+    const existingUser = createUser({
+      id: 'user-existing',
+      openId: 'invite:invite-1:1',
+      nickname: '旧昵称',
+      defaultFamilyId: 'family-1',
+    });
+    const repository = createMemoryInviteAuthRepository({
+      users: [existingUser],
+      families: [createFamily({ id: 'family-1' })],
+      members: [createMember({ familyId: 'family-1', userId: 'user-existing', role: 'member', status: 'active', createdAt: createNow()() })],
+      inviteCodes: [createInviteCode({ id: 'invite-1', familyId: 'family-1', codeHash: 'hash:FAMILY2026' })],
+    });
+    const service = createInviteAuthService({ repository, now: createNow(), hashInviteCode: createHash });
+
+    const result = await service.loginWithInviteCode({ inviteCode: 'FAMILY2026', displayName: '新昵称' });
+
+    expect(result.user.id).toBe('user-existing');
+    expect(result.user.nickname).toBe('新昵称');
+    expect(repository.users).toHaveLength(1);
+    expect(repository.members).toHaveLength(1);
   });
 
   it.each<[string, InviteLoginErrorCode]>([
@@ -451,7 +475,14 @@ function createMemoryInviteAuthRepository(initial: Partial<MemoryInviteAuthRepos
     async findFamily(familyId) {
       return this.families.find((family) => family.id === familyId) ?? null;
     },
-    async createUser(input) {
+    async saveUser(input) {
+      const existingUser = this.users.find((user) => user.openId === input.openId);
+
+      if (existingUser) {
+        Object.assign(existingUser, input);
+        return existingUser;
+      }
+
       const user = createUser({ id: `user-${this.users.length + 1}`, ...input });
       this.users.push(user);
 
@@ -482,7 +513,7 @@ interface MemoryInviteAuthRepository {
   inviteCodes: InviteCode[];
   findInviteCodeByHash(codeHash: string): Promise<InviteCode | null>;
   findFamily(familyId: string): Promise<Family | null>;
-  createUser(input: Omit<User, 'id'>): Promise<User>;
+  saveUser(input: Omit<User, 'id'>): Promise<User>;
   findActiveMember(familyId: string, userId: string): Promise<FamilyMember | null>;
   createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember>;
   updateInviteCode(input: InviteCode): Promise<InviteCode>;
@@ -590,7 +621,7 @@ export class InviteLoginError extends Error {
 export interface InviteAuthRepository {
   findInviteCodeByHash(codeHash: string): Promise<InviteCode | null>;
   findFamily(familyId: string): Promise<Family | null>;
-  createUser(input: Omit<User, 'id'>): Promise<User>;
+  saveUser(input: Omit<User, 'id'>): Promise<User>;
   findActiveMember(familyId: string, userId: string): Promise<FamilyMember | null>;
   createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember>;
   updateInviteCode(input: InviteCode): Promise<InviteCode>;
@@ -630,7 +661,7 @@ export function createInviteAuthService(options: CreateInviteAuthServiceOptions)
         throw new InviteLoginError('INVITE_CODE_INVALID');
       }
 
-      const user = await options.repository.createUser({
+      const user = await options.repository.saveUser({
         openId: createInviteUserOpenId(inviteCode),
         nickname: createNickname(input.displayName),
         avatarUrl: '',
