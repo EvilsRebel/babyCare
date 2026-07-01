@@ -12,8 +12,8 @@ describe('createApiClient', () => {
     await apiClient.getCurrentContext();
 
     expect(calls).toEqual([
-      { name: 'auth.loginWithInviteCode', data: inviteInput },
-      { name: 'family.getCurrentContext', data: undefined },
+      { name: 'authLoginWithInviteCode', data: inviteInput },
+      { name: 'familyGetCurrentContext', data: undefined },
     ]);
   });
 
@@ -65,18 +65,18 @@ describe('createApiClient', () => {
     });
 
     expect(calls.map((call) => call.name)).toEqual([
-      'family.createFamily',
-      'children.saveChild',
-      'assets.listAssets',
-      'assets.saveAsset',
-      'reasons.listReasons',
-      'reasons.saveReason',
-      'events.createEvent',
-      'events.createAdjustment',
-      'events.listEvents',
-      'balances.getSummary',
-      'balances.rebuildBalance',
-      'stats.getTrend',
+      'familyCreateFamily',
+      'childrenSaveChild',
+      'assetsListAssets',
+      'assetsSaveAsset',
+      'reasonsListReasons',
+      'reasonsSaveReason',
+      'eventsCreateEvent',
+      'eventsCreateAdjustment',
+      'eventsListEvents',
+      'balancesGetSummary',
+      'balancesRebuildBalance',
+      'statsGetTrend',
     ]);
     expect(calls[0]?.data).toEqual(familyInput);
     expect(calls[2]?.data).toEqual({ familyId: 'family-1' });
@@ -94,7 +94,7 @@ function createFakeCaller(calls: Array<{ name: CloudFunctionName; data: unknown 
 }
 
 function createResult(name: CloudFunctionName): unknown {
-  if (name === 'auth.loginWithInviteCode') {
+  if (name === 'authLoginWithInviteCode') {
     const loginResult: LoginResult = {
       user: {
         id: 'user-1',

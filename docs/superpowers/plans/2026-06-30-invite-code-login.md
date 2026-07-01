@@ -4,7 +4,7 @@
 
 **Goal:** 将首版登录方式从微信登录调整为 CloudBase 邀请码登录。
 
-**Architecture:** 前端登录页只通过 `ApiClient` 调用 `auth.loginWithInviteCode`。服务端新增邀请登录 service 和 handler，通过 repository interface 查询 `invite_codes`、创建用户、绑定家庭成员，后续业务函数继续复用 `assertFamilyMember` 做家庭隔离。邀请码 hash 由服务端注入的 `hashInviteCode` 函数计算，service 不依赖 CloudBase SDK。
+**Architecture:** 前端登录页只通过 `ApiClient` 调用 `authLoginWithInviteCode`。服务端新增邀请登录 service 和 handler，通过 repository interface 查询 `invite_codes`、创建用户、绑定家庭成员，后续业务函数继续复用 `assertFamilyMember` 做家庭隔离。邀请码 hash 由服务端注入的 `hashInviteCode` 函数计算，service 不依赖 CloudBase SDK。
 
 **Tech Stack:** Expo、React Native、TypeScript、React Navigation、Jest、CloudBase 云函数边界、CloudBase 数据库集合。
 
@@ -28,7 +28,7 @@
 - Modify: `src/types/domain.ts` — 增加邀请码领域类型，允许普通家庭成员角色，调整用户身份字段注释。
 - Modify: `src/types/api.ts` — 增加邀请码登录请求和响应类型，扩展 `ApiClient`。
 - Modify: `src/types/domain.test.ts` — 编译期类型表面测试覆盖邀请码类型和 `member` 角色。
-- Modify: `src/api/cloudFunctions.ts` — 增加 `auth.loginWithInviteCode` 云函数名，登录页改完后移除旧微信云函数名。
+- Modify: `src/api/cloudFunctions.ts` — 增加 `authLoginWithInviteCode` 云函数名，登录页改完后移除旧微信云函数名。
 - Modify: `src/api/client.ts` — 将 `ApiClient.loginWithInviteCode` 映射到云函数，登录页改完后移除旧微信映射。
 - Modify: `src/api/client.test.ts` — 验证 API client 映射。
 - Modify: `src/api/provider.test.tsx` — fake client 补齐新方法。
@@ -83,8 +83,8 @@ describe('createApiClient', () => {
     await apiClient.getCurrentContext();
 
     expect(calls).toEqual([
-      { name: 'auth.loginWithInviteCode', data: inviteInput },
-      { name: 'family.getCurrentContext', data: undefined },
+      { name: 'authLoginWithInviteCode', data: inviteInput },
+      { name: 'familyGetCurrentContext', data: undefined },
     ]);
   });
 ```
@@ -93,7 +93,7 @@ Also change `createResult` auth branch in the same file:
 
 ```ts
 function createResult(name: CloudFunctionName): unknown {
-  if (name === 'auth.loginWithInviteCode') {
+  if (name === 'authLoginWithInviteCode') {
     const loginResult: LoginResult = {
       user: {
         id: 'user-1',
@@ -123,7 +123,7 @@ Run:
 npm test -- src/api/client.test.ts --runInBand
 ```
 
-Expected: FAIL with TypeScript/runtime error showing `loginWithInviteCode` or `auth.loginWithInviteCode` is missing.
+Expected: FAIL with TypeScript/runtime error showing `loginWithInviteCode` or `authLoginWithInviteCode` is missing.
 
 - [ ] **Step 3: Update domain types**
 
@@ -213,13 +213,13 @@ export interface ApiClient {
 
 - [ ] **Step 5: Update Cloud Function names and API client**
 
-In `src/api/cloudFunctions.ts`, add `auth.loginWithInviteCode` above `auth.loginWithWechat`:
+In `src/api/cloudFunctions.ts`, add `authLoginWithInviteCode` above `auth.loginWithWechat`:
 
 ```ts
 export type CloudFunctionName =
-  | 'auth.loginWithInviteCode'
+  | 'authLoginWithInviteCode'
   | 'auth.loginWithWechat'
-  | 'family.getCurrentContext'
+  | 'familyGetCurrentContext'
 ```
 
 In `src/api/client.ts`, update imports:
@@ -236,7 +236,7 @@ Add the invite login method above the existing WeChat method in `createApiClient
 
 ```ts
     loginWithInviteCode: (input: LoginWithInviteCodeInput) =>
-      caller.callFunction<LoginWithInviteCodeResult>('auth.loginWithInviteCode', input),
+      caller.callFunction<LoginWithInviteCodeResult>('authLoginWithInviteCode', input),
     loginWithWechat: () => caller.callFunction<LoginResult>('auth.loginWithWechat'),
 ```
 
@@ -1194,7 +1194,7 @@ Replace Requirement 1 interactions:
 
 ```md
 - 未登录用户打开应用时进入登录页。
-- 用户输入邀请码后，系统调用 `auth.loginWithInviteCode` 完成校验和会话初始化。
+- 用户输入邀请码后，系统调用 `authLoginWithInviteCode` 完成校验和会话初始化。
 - 登录成功后，系统进入家庭初始化或首页。
 - 登录失败时，系统用表单内联错误展示原因，并允许用户重新提交。
 ```
@@ -1264,7 +1264,7 @@ Add after `family_members` data model:
 Replace cloud function auth section:
 
 ```md
-### auth.loginWithInviteCode
+### authLoginWithInviteCode
 
 - 入参：`inviteCode`、可选 `displayName`。
 - 出参：用户资料、默认家庭 ID、是否需要初始化家庭。
@@ -1315,7 +1315,7 @@ Replace task 5 block title and bullets:
 ```md
 - [x] 5. 实现邀请码登录流程
   - 增加 `LoginScreen`，包含应用名称、说明、邀请码输入、可选昵称输入、登录按钮、loading 状态、重试状态。
-  - 实现 `auth.loginWithInviteCode` 云函数契约。
+  - 实现 `authLoginWithInviteCode` 云函数契约。
   - 登录后创建或更新用户资料，并绑定邀请码所属家庭。
   - 返回当前用户、默认家庭和 `needsOnboarding` 标记。
   - 未登录用户路由到登录页。
@@ -1339,7 +1339,7 @@ In `.kiro/specs/kid-rewards-app/release-prep.md`, replace the `## 微信登录�
 - 为首个家庭准备至少一个邀请码记录。
 - 邀请码记录只保存 `codeHash`，不保存明文。
 - 邀请码记录包含 `familyId`、`role`、`status`、`expiresAt`、`maxUses`、`usedCount`、`createdBy`、`createdAt`、`updatedAt`。
-- 将 App 登录页接入 `auth.loginWithInviteCode` 云函数。
+- 将 App 登录页接入 `authLoginWithInviteCode` 云函数。
 - 首次使用有效邀请码后创建或更新用户资料，并绑定邀请码所属家庭。
 
 ## 微信登录说明
@@ -1352,7 +1352,7 @@ In the CloudBase section, update envId and function list lines:
 
 ```md
 - 当前 CloudBase 环境 ID：`kid-rewards-d4g5obllt044b249a`。
-- 创建云函数：`auth.loginWithInviteCode`、`family.getCurrentContext`、`family.createFamily`、`children.saveChild`、`assets.listAssets`、`assets.saveAsset`、`reasons.listReasons`、`reasons.saveReason`、`events.createEvent`、`events.createAdjustment`、`events.listEvents`、`balances.getSummary`、`balances.rebuildBalance`、`stats.getTrend`。
+- 创建云函数：`authLoginWithInviteCode`、`familyGetCurrentContext`、`familyCreateFamily`、`childrenSaveChild`、`assetsListAssets`、`assetsSaveAsset`、`reasonsListReasons`、`reasonsSaveReason`、`eventsCreateEvent`、`eventsCreateAdjustment`、`eventsListEvents`、`balancesGetSummary`、`balancesRebuildBalance`、`statsGetTrend`。
 - 准备数据库集合：`users`、`families`、`family_members`、`invite_codes`、`children`、`asset_types`、`reason_codes`、`event_logs`、`balances`。
 ```
 

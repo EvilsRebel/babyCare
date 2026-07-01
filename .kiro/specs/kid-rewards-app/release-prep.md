@@ -11,7 +11,7 @@
 - 创建首版使用的 CloudBase 环境。
 - 记录环境 ID，用于 App API client 与云函数部署配置。
 - 当前 CloudBase 环境 ID：`kid-rewards-d4g5obllt044b249a`。
-- 创建云函数：`auth.loginWithInviteCode`、`family.getCurrentContext`、`family.createFamily`、`children.saveChild`、`assets.listAssets`、`assets.saveAsset`、`reasons.listReasons`、`reasons.saveReason`、`events.createEvent`、`events.createAdjustment`、`events.listEvents`、`balances.getSummary`、`balances.rebuildBalance`、`stats.getTrend`。
+- 创建云函数：`authLoginWithInviteCode`、`familyGetCurrentContext`、`familyCreateFamily`、`childrenSaveChild`、`assetsListAssets`、`assetsSaveAsset`、`reasonsListReasons`、`reasonsSaveReason`、`eventsCreateEvent`、`eventsCreateAdjustment`、`eventsListEvents`、`balancesGetSummary`、`balancesRebuildBalance`、`statsGetTrend`。
 - 准备数据库集合：`users`、`families`、`family_members`、`invite_codes`、`children`、`asset_types`、`reason_codes`、`event_logs`、`balances`。
 - 确认云函数中用户身份来自 CloudBase 会话，不来自请求体。
 - 确认所有业务查询和写入包含 `familyId` 范围。
@@ -22,7 +22,7 @@
 - 为首个家庭准备至少一个邀请码记录。
 - 邀请码记录只保存 `codeHash`，不保存明文。
 - 邀请码记录包含 `familyId`、`role`、`status`、`expiresAt`、`maxUses`、`usedCount`、`createdBy`、`createdAt`、`updatedAt`。
-- 将 App 登录页接入 `auth.loginWithInviteCode` 云函数。
+- 将 App 登录页接入 `authLoginWithInviteCode` 云函数。
 - 首次使用有效邀请码后创建或更新用户资料，并绑定邀请码所属家庭。
 
 ## 微信登录说明

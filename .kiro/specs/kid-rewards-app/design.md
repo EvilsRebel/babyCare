@@ -196,73 +196,73 @@ flowchart TD
 
 ## Cloud Functions
 
-### auth.loginWithInviteCode
+### authLoginWithInviteCode
 
 - 入参：`inviteCode`、可选 `displayName`。
 - 出参：用户资料、默认家庭 ID、是否需要初始化家庭。
 - 职责：校验邀请码、用户创建、家庭成员绑定、会话状态返回。
 
-### family.createFamily
+### familyCreateFamily
 
 - 入参：`name`。
 - 出参：`familyId`。
 - 职责：创建家庭、绑定当前用户为管理员、初始化默认资产和原因。
 
-### family.getCurrentContext
+### familyGetCurrentContext
 
 - 入参：无。
 - 出参：当前用户、家庭、小朋友、资产摘要。
 - 职责：App 启动后恢复上下文。
 
-### children.saveChild
+### childrenSaveChild
 
 - 入参：`familyId`、`name`、`avatar`、`status`。
 - 出参：小朋友资料。
 - 职责：创建或更新当前家庭的小朋友档案。
 
-### assets.listAssets / assets.saveAsset
+### assetsListAssets / assetsSaveAsset
 
 - 入参：资产筛选或资产表单。
 - 出参：资产列表或资产详情。
 - 职责：资产类型管理。
 
-### reasons.listReasons / reasons.saveReason
+### reasonsListReasons / reasonsSaveReason
 
 - 入参：原因筛选或原因表单。
 - 出参：原因列表或原因详情。
 - 职责：原因枚举管理。
 
-### events.createEvent
+### eventsCreateEvent
 
 - 入参：`familyId`、`childId`、`assetTypeId`、`eventType`、`reasonCodeId`、`amount`、`note`。
 - 出参：事件详情、最新余额。
 - 职责：奖励、惩罚、消费记账。
 
-### events.createAdjustment
+### eventsCreateAdjustment
 
 - 入参：`familyId`、`relatedEventId`、`amount`、`note`。
 - 出参：修正事件详情、最新余额。
 - 职责：基于原事件新增反向修正事件。
 
-### events.listEvents
+### eventsListEvents
 
 - 入参：`familyId`、`childId`、`assetTypeId`、`eventType`、`startDate`、`endDate`、分页参数。
 - 出参：事件列表、分页信息。
 - 职责：日志筛选和倒序展示。
 
-### balances.getSummary
+### balancesGetSummary
 
 - 入参：`familyId`、`childId`。
 - 出参：各资产当前余额、今日奖励/惩罚/消费/修正摘要。
 - 职责：首页摘要。
 
-### stats.getTrend
+### statsGetTrend
 
 - 入参：`familyId`、`childId`、`assetTypeId`、`startDate`、`endDate`。
 - 出参：按日期聚合的余额趋势和收支统计。
 - 职责：趋势页图表数据，时间范围最大 3 个月。
 
-### balances.rebuildBalance
+### balancesRebuildBalance
 
 - 入参：`familyId`、`childId`、`assetTypeId`。
 - 出参：重算后的余额。

@@ -21,7 +21,7 @@ describe('defaultApiClient', () => {
       env: 'kid-rewards-d4g5obllt044b249a',
     });
     expect(mockCloudBaseCallFunction).toHaveBeenCalledWith({
-      name: 'family.getCurrentContext',
+      name: 'familyGetCurrentContext',
       data: undefined,
     });
   });

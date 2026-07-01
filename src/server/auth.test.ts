@@ -32,7 +32,7 @@ describe('invite auth service', () => {
       expect.objectContaining({ familyId: 'family-1', userId: 'user-1', role: 'member', status: 'active' }),
     ]);
     expect(repository.inviteCodes[0]?.usedCount).toBe(1);
-    expect(repository.consumeInviteCodeCalls).toEqual([{ inviteCodeId: 'invite-1', now: createNow()() }]);
+    expect(repository.consumeInviteCodeCalls).toEqual([{ inviteCodeId: 'invite-1', maxUses: 3, now: createNow()() }]);
     expect(repository.updateInviteCodeCalls).toHaveLength(0);
   });
 
@@ -190,8 +190,8 @@ function createMemoryInviteAuthRepository(initial: Partial<MemoryInviteAuthRepos
 
       return member;
     },
-    async consumeInviteCode(inviteCodeId, now) {
-      this.consumeInviteCodeCalls.push({ inviteCodeId, now });
+    async consumeInviteCode(inviteCodeId, maxUses, now) {
+      this.consumeInviteCodeCalls.push({ inviteCodeId, maxUses, now });
 
       if (this.consumeInviteCodeResult === null) {
         return null;
@@ -222,7 +222,7 @@ interface MemoryInviteAuthRepository {
   families: Family[];
   members: FamilyMember[];
   inviteCodes: InviteCode[];
-  consumeInviteCodeCalls: Array<{ inviteCodeId: string; now: Date }>;
+  consumeInviteCodeCalls: Array<{ inviteCodeId: string; maxUses: number; now: Date }>;
   updateInviteCodeCalls: InviteCode[];
   consumeInviteCodeResult?: InviteCode | null;
   findInviteCodeByHash(codeHash: string): Promise<InviteCode | null>;
@@ -230,7 +230,7 @@ interface MemoryInviteAuthRepository {
   saveUser(input: Omit<User, 'id'>): Promise<User>;
   findActiveMember(familyId: string, userId: string): Promise<FamilyMember | null>;
   createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember>;
-  consumeInviteCode(inviteCodeId: string, now: Date): Promise<InviteCode | null>;
+  consumeInviteCode(inviteCodeId: string, maxUses: number, now: Date): Promise<InviteCode | null>;
   updateInviteCode(input: InviteCode): Promise<InviteCode>;
 }
 

@@ -20,7 +20,7 @@
 
 ## 方案
 
-采用“家庭邀请码登录”。登录页输入邀请码和可选昵称，调用 `auth.loginWithInviteCode`。服务端校验邀请码后创建或更新内部用户，并将用户绑定到邀请码所属家庭。
+采用“家庭邀请码登录”。登录页输入邀请码和可选昵称，调用 `authLoginWithInviteCode`。服务端校验邀请码后创建或更新内部用户，并将用户绑定到邀请码所属家庭。
 
 不采用微信登录，因为需要开放平台审核和原生配置。不采用纯本地 mock 登录，因为无法验证真实家庭隔离和权限链路。
 
@@ -88,7 +88,7 @@ interface LoginWithInviteCodeResult {
 }
 ```
 
-云函数名：`auth.loginWithInviteCode`。
+云函数名：`authLoginWithInviteCode`。
 
 后续如果恢复微信快捷登录，可增加独立扩展云函数，不作为 MVP 主路径。
 
@@ -114,7 +114,7 @@ interface LoginWithInviteCodeResult {
 
 ## 服务端流程
 
-`auth.loginWithInviteCode` 处理流程：
+`authLoginWithInviteCode` 处理流程：
 
 1. 校验 `inviteCode` 非空。
 2. 标准化邀请码：trim，统一大小写。

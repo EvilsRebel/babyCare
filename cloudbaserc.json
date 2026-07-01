@@ -1,0 +1,119 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "kid-rewards-d4g5obllt044b249a",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "authLoginWithInviteCode",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "邀请码登录"
+    },
+    {
+      "name": "familyGetCurrentContext",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "获取当前上下文"
+    },
+    {
+      "name": "familyCreateFamily",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "创建家庭"
+    },
+    {
+      "name": "childrenSaveChild",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "保存小朋友档案"
+    },
+    {
+      "name": "assetsListAssets",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "查询资产类型"
+    },
+    {
+      "name": "assetsSaveAsset",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "保存资产类型"
+    },
+    {
+      "name": "reasonsListReasons",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "查询原因编码"
+    },
+    {
+      "name": "reasonsSaveReason",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "保存原因编码"
+    },
+    {
+      "name": "eventsCreateEvent",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "创建事件"
+    },
+    {
+      "name": "eventsCreateAdjustment",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "创建修正事件"
+    },
+    {
+      "name": "eventsListEvents",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "查询事件日志"
+    },
+    {
+      "name": "balancesGetSummary",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "查询余额摘要"
+    },
+    {
+      "name": "balancesRebuildBalance",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "重算余额"
+    },
+    {
+      "name": "statsGetTrend",
+      "timeout": 10,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "memorySize": 256,
+      "description": "查询趋势"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import type { Family } from '@/types';
 import { createCreateFamilyHandler } from './familyHandler';
 
-describe('family.createFamily handler', () => {
+describe('familyCreateFamily handler', () => {
   it('uses session userId instead of trusting request body userId', async () => {
     const family = createFamily();
     const service = {

@@ -23,7 +23,7 @@ export interface InviteAuthRepository {
   saveUser(input: Omit<User, 'id'>): Promise<User>;
   findActiveMember(familyId: string, userId: string): Promise<FamilyMember | null>;
   createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember>;
-  consumeInviteCode(inviteCodeId: string, now: Date): Promise<InviteCode | null>;
+  consumeInviteCode(inviteCodeId: string, maxUses: number, now: Date): Promise<InviteCode | null>;
 }
 
 interface CreateInviteAuthServiceOptions {
@@ -92,7 +92,7 @@ export function createInviteAuthService(options: CreateInviteAuthServiceOptions)
       const existingMember = await options.repository.findActiveMember(family.id, user.id);
 
       if (!existingMember) {
-        const consumedInviteCode = await options.repository.consumeInviteCode(inviteCode.id, now);
+        const consumedInviteCode = await options.repository.consumeInviteCode(inviteCode.id, inviteCode.maxUses, now);
 
         if (!consumedInviteCode) {
           throw new InviteLoginError('INVITE_CODE_LIMIT_REACHED');

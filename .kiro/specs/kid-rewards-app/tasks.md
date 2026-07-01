@@ -61,7 +61,7 @@
 
 - [x] 5. 实现邀请码登录流程
   - 增加 `LoginScreen`，包含应用名称、说明、邀请码输入、可选昵称输入、登录按钮、loading 状态、重试状态。
-  - 实现 `auth.loginWithInviteCode` 云函数契约。
+  - 实现 `authLoginWithInviteCode` 云函数契约。
   - 登录后创建或更新用户资料，并绑定邀请码所属家庭。
   - 返回当前用户、默认家庭和 `needsOnboarding` 标记。
   - 未登录用户路由到登录页。
@@ -70,7 +70,7 @@
   - _关联需求：1, 2_
 
 - [x] 6. 实现家庭初始化和访问控制
-  - 创建 `family.createFamily` 云函数。
+  - 创建 `familyCreateFamily` 云函数。
   - 保存家庭记录，并将当前用户绑定为管理员成员。
   - 初始化默认资产“星星”。
   - 初始化默认奖励、惩罚、消费原因。
@@ -82,7 +82,7 @@
 - [x] 7. 实现小朋友档案设置
   - 增加小朋友姓名和可选头像/颜色的初始化步骤。
   - 增加设置页中的当前小朋友编辑区。
-  - 实现 `children.saveChild` 云函数。
+  - 实现 `childrenSaveChild` 云函数。
   - 确保小朋友记录包含 `familyId`。
   - 当前无启用小朋友时，引导用户创建小朋友档案。
   - 增加小朋友姓名非空校验。
@@ -90,7 +90,7 @@
 
 - [x] 8. 实现资产类型管理
   - 增加设置页资产类型列表、创建、编辑、启用、停用 UI。
-  - 实现 `assets.listAssets` 和 `assets.saveAsset` 云函数。
+  - 实现 `assetsListAssets` 和 `assetsSaveAsset` 云函数。
   - 强制资产编码在同一家庭内唯一。
   - 新增事件表单中隐藏已停用资产。
   - 历史日志通过事件快照继续展示已停用资产。
@@ -100,7 +100,7 @@
 - [x] 9. 实现原因枚举管理
   - 增加设置页原因列表，按奖励、惩罚、消费过滤。
   - 增加原因名称、默认数量、资产类型、排序、状态的创建/编辑表单。
-  - 实现 `reasons.listReasons` 和 `reasons.saveReason` 云函数。
+  - 实现 `reasonsListReasons` 和 `reasonsSaveReason` 云函数。
   - 缺少 `defaultAmount` 时默认使用 1。
   - 新增事件表单按事件类型、资产类型和启用状态过滤原因。
   - 创建事件时保存原因快照。
@@ -108,7 +108,7 @@
   - _关联需求：5, 6, 7, 8, 11_
 
 - [x] 10. 实现事件创建服务
-  - 实现 `events.createEvent` 云函数，支持奖励、惩罚、消费。
+  - 实现 `eventsCreateEvent` 云函数，支持奖励、惩罚、消费。
   - 校验当前用户属于 `familyId`。
   - 校验小朋友、资产、原因属于同一家庭。
   - 校验数量大于 0。
@@ -132,7 +132,7 @@
   - _关联需求：4, 5, 6, 7, 8, 10_
 
 - [x] 12. 实现余额摘要和首页
-  - 实现 `balances.getSummary` 云函数。
+  - 实现 `balancesGetSummary` 云函数。
   - 返回当前启用小朋友、各资产余额、今日奖励/惩罚/消费/修正合计。
   - 增加 `HomeScreen` 余额卡片和今日摘要。
   - 支持展示负余额。
@@ -142,7 +142,7 @@
   - _关联需求：10, 13_
 
 - [x] 13. 实现事件日志列表
-  - 实现 `events.listEvents` 云函数，支持分页。
+  - 实现 `eventsListEvents` 云函数，支持分页。
   - 支持事件类型、资产类型、开始日期、结束日期筛选。
   - 按 `createdAt` 倒序排序。
   - 增加 `LogsScreen` 筛选 UI 和列表 UI。
@@ -153,7 +153,7 @@
 
 - [x] 14. 实现反向修正事件
   - 从日志项或日志详情增加“新增修正”操作。
-  - 实现 `events.createAdjustment` 云函数。
+  - 实现 `eventsCreateAdjustment` 云函数。
   - 通过 `relatedEventId` 和 `familyId` 加载原事件。
   - 根据原事件计算反向方向。
   - 要求修正数量大于 0，且备注非空。
@@ -163,7 +163,7 @@
   - _关联需求：9, 11, 13_
 
 - [x] 15. 实现余额重算工具
-  - 实现 `balances.rebuildBalance` 云函数。
+  - 实现 `balancesRebuildBalance` 云函数。
   - 从有序事件日志重算单个 `familyId + childId + assetTypeId` 的余额。
   - 纳入奖励、惩罚、消费和修正事件。
   - 使用重算值更新余额缓存。
@@ -172,7 +172,7 @@
   - _关联需求：13, 14_
 
 - [x] 16. 实现趋势统计
-  - 实现 `stats.getTrend` 云函数。
+  - 实现 `statsGetTrend` 云函数。
   - 查询时间范围最大限制为 3 个月。
   - UI 默认展示近 7 天。
   - 按日期聚合余额趋势。

@@ -84,7 +84,7 @@ describe('children service', () => {
   });
 });
 
-describe('children.saveChild handler', () => {
+describe('childrenSaveChild handler', () => {
   it('uses session userId and delegates to child service', async () => {
     const child = createChild({ familyId: 'family-1', name: '小朋友' });
     const service = {

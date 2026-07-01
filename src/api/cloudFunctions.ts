@@ -1,18 +1,18 @@
 export type CloudFunctionName =
-  | 'auth.loginWithInviteCode'
-  | 'family.getCurrentContext'
-  | 'family.createFamily'
-  | 'children.saveChild'
-  | 'assets.listAssets'
-  | 'assets.saveAsset'
-  | 'reasons.listReasons'
-  | 'reasons.saveReason'
-  | 'events.createEvent'
-  | 'events.createAdjustment'
-  | 'events.listEvents'
-  | 'balances.getSummary'
-  | 'balances.rebuildBalance'
-  | 'stats.getTrend';
+  | 'authLoginWithInviteCode'
+  | 'familyGetCurrentContext'
+  | 'familyCreateFamily'
+  | 'childrenSaveChild'
+  | 'assetsListAssets'
+  | 'assetsSaveAsset'
+  | 'reasonsListReasons'
+  | 'reasonsSaveReason'
+  | 'eventsCreateEvent'
+  | 'eventsCreateAdjustment'
+  | 'eventsListEvents'
+  | 'balancesGetSummary'
+  | 'balancesRebuildBalance'
+  | 'statsGetTrend';
 
 export interface CloudFunctionCaller {
   callFunction<TResponse>(name: CloudFunctionName, data?: unknown): Promise<TResponse>;

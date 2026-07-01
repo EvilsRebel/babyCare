@@ -31,21 +31,21 @@ import type { CloudFunctionCaller } from './cloudFunctions';
 export function createApiClient(caller: CloudFunctionCaller): ApiClient {
   return {
     loginWithInviteCode: (input: LoginWithInviteCodeInput) =>
-      caller.callFunction<LoginWithInviteCodeResult>('auth.loginWithInviteCode', input),
-    getCurrentContext: () => caller.callFunction<AppContext>('family.getCurrentContext'),
-    createFamily: (input: CreateFamilyInput) => caller.callFunction<Family>('family.createFamily', input),
-    saveChild: (input: SaveChildInput) => caller.callFunction<Child>('children.saveChild', input),
-    listAssets: (familyId: string) => caller.callFunction<AssetType[]>('assets.listAssets', { familyId }),
-    saveAsset: (input: SaveAssetInput) => caller.callFunction<AssetType>('assets.saveAsset', input),
-    listReasons: (input: ListReasonsInput) => caller.callFunction<ReasonCode[]>('reasons.listReasons', input),
-    saveReason: (input: SaveReasonInput) => caller.callFunction<ReasonCode>('reasons.saveReason', input),
-    createEvent: (input: CreateEventInput) => caller.callFunction<CreateEventResult>('events.createEvent', input),
+      caller.callFunction<LoginWithInviteCodeResult>('authLoginWithInviteCode', input),
+    getCurrentContext: () => caller.callFunction<AppContext>('familyGetCurrentContext'),
+    createFamily: (input: CreateFamilyInput) => caller.callFunction<Family>('familyCreateFamily', input),
+    saveChild: (input: SaveChildInput) => caller.callFunction<Child>('childrenSaveChild', input),
+    listAssets: (familyId: string) => caller.callFunction<AssetType[]>('assetsListAssets', { familyId }),
+    saveAsset: (input: SaveAssetInput) => caller.callFunction<AssetType>('assetsSaveAsset', input),
+    listReasons: (input: ListReasonsInput) => caller.callFunction<ReasonCode[]>('reasonsListReasons', input),
+    saveReason: (input: SaveReasonInput) => caller.callFunction<ReasonCode>('reasonsSaveReason', input),
+    createEvent: (input: CreateEventInput) => caller.callFunction<CreateEventResult>('eventsCreateEvent', input),
     createAdjustment: (input: CreateAdjustmentInput) =>
-      caller.callFunction<CreateEventResult>('events.createAdjustment', input),
-    listEvents: (input: ListEventsInput) => caller.callFunction<PagedResult<EventLog>>('events.listEvents', input),
+      caller.callFunction<CreateEventResult>('eventsCreateAdjustment', input),
+    listEvents: (input: ListEventsInput) => caller.callFunction<PagedResult<EventLog>>('eventsListEvents', input),
     getBalanceSummary: (input: BalanceSummaryInput) =>
-      caller.callFunction<BalanceSummary>('balances.getSummary', input),
-    rebuildBalance: (input: RebuildBalanceInput) => caller.callFunction<Balance>('balances.rebuildBalance', input),
-    getTrend: (input: TrendInput) => caller.callFunction<TrendResult>('stats.getTrend', input),
+      caller.callFunction<BalanceSummary>('balancesGetSummary', input),
+    rebuildBalance: (input: RebuildBalanceInput) => caller.callFunction<Balance>('balancesRebuildBalance', input),
+    getTrend: (input: TrendInput) => caller.callFunction<TrendResult>('statsGetTrend', input),
   };
 }
