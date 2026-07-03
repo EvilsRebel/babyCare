@@ -4,10 +4,15 @@ import { InviteLoginError, createInviteAuthService, createLoginWithInviteCodeHan
 import type { Family, FamilyMember, InviteCode, User } from '@/types';
 
 interface CloudBaseContext {
+  TCB_UUID?: string;
+  TCB_CUSTOM_USER_ID?: string;
+  WX_OPENID?: string;
   uid?: string;
   openId?: string;
   OPENID?: string;
   FROM_OPENID?: string;
+  environment?: CloudBaseContext;
+  environ?: CloudBaseContext;
 }
 
 interface CreateAuthLoginWithInviteCodeMainOptions {
@@ -35,16 +40,16 @@ interface MemoryCollections {
 interface CloudBaseCollection<T> {
   where(query: Record<string, unknown>): CloudBaseQuery<T>;
   doc(id: string): CloudBaseDocument<T>;
-  add(input: { data: Record<string, unknown> }): Promise<{ id?: string; _id?: string }>;
+  add(input: Record<string, unknown>): Promise<{ id?: string; _id?: string }>;
 }
 
 interface CloudBaseQuery<T> {
   get(): Promise<{ data: T[] }>;
-  update(input: { data: Record<string, unknown> }): Promise<{ updated?: number }>;
+  update(input: Record<string, unknown>): Promise<{ updated?: number }>;
 }
 
 interface CloudBaseDocument<T> {
-  update(input: { data: Record<string, unknown> }): Promise<{ updated?: number }>;
+  update(input: Record<string, unknown>): Promise<{ updated?: number }>;
 }
 
 type CloudFunctionEvent = {
@@ -79,7 +84,8 @@ export function createAuthLoginWithInviteCodeMain(options: CreateAuthLoginWithIn
 }
 
 function getLoginIdentity(context: CloudBaseContext): string {
-  const loginIdentity = context.uid ?? context.openId ?? context.OPENID ?? context.FROM_OPENID;
+  const parsedContext = context.environment ?? context.environ ?? context;
+  const loginIdentity = parsedContext.TCB_UUID ?? parsedContext.TCB_CUSTOM_USER_ID ?? parsedContext.WX_OPENID ?? parsedContext.uid ?? parsedContext.openId ?? parsedContext.OPENID ?? parsedContext.FROM_OPENID;
 
   if (!loginIdentity) {
     throw { code: 'UNAUTHENTICATED', message: 'UNAUTHENTICATED' };
@@ -166,19 +172,19 @@ class CloudBaseInviteAuthRepository {
 
     if (existingUser) {
       const userId = getRecordId(existingUser);
-      await users.doc(userId).update({ data: { ...input, id: userId } });
+      await users.doc(userId).update({ ...input, id: userId });
 
       return { id: userId, ...input };
     }
 
-    const created = await users.add({ data: input });
+    const created = await users.add(input);
     const userId = created.id ?? created._id;
 
     if (!userId) {
       throw new Error('USER_CREATE_FAILED');
     }
 
-    await users.doc(userId).update({ data: { id: userId } });
+    await users.doc(userId).update({ id: userId });
 
     return { id: userId, ...input };
   }
@@ -190,14 +196,14 @@ class CloudBaseInviteAuthRepository {
 
   async createMember(input: Omit<FamilyMember, 'id'>): Promise<FamilyMember> {
     const members = this.collection('family_members');
-    const created = await members.add({ data: input });
+    const created = await members.add(input);
     const memberId = created.id ?? created._id;
 
     if (!memberId) {
       throw new Error('MEMBER_CREATE_FAILED');
     }
 
-    await members.doc(memberId).update({ data: { id: memberId } });
+    await members.doc(memberId).update({ id: memberId });
 
     return { id: memberId, ...input };
   }
@@ -206,7 +212,7 @@ class CloudBaseInviteAuthRepository {
     const inviteCodes = this.collection('invite_codes');
     const { updated } = await inviteCodes
       .where({ id: inviteCodeId, status: 'active', usedCount: this.command.lt(maxUses) })
-      .update({ data: { usedCount: this.command.inc(1), updatedAt: now } });
+      .update({ usedCount: this.command.inc(1), updatedAt: now });
 
     if (!updated) {
       return null;

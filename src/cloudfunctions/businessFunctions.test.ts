@@ -146,13 +146,36 @@ describe('business cloud functions', () => {
     expect(summary.totals).toEqual({ rewardAmount: 5, penaltyAmount: 2, consumeAmount: 0, adjustmentAmount: 0 });
     expect(trend.totals).toEqual({ rewardAmount: 5, penaltyAmount: 2, consumeAmount: 0, adjustmentAmount: 0, netChange: 3 });
   });
+
+  it('writes CloudBase business documents without nested data field', async () => {
+    const familiesAdd = jest.fn().mockResolvedValue({ id: 'family-2' });
+    const familiesDocUpdate = jest.fn().mockResolvedValue({ updated: 1 });
+    const membersAdd = jest.fn().mockResolvedValue({ id: 'member-1' });
+    const assetsAdd = jest.fn().mockResolvedValue({ id: 'asset-1' });
+    const reasonsAdd = jest.fn().mockResolvedValue({ id: 'reason-1' });
+    const db = createCloudBaseDb({ familiesAdd, familiesDocUpdate, membersAdd, assetsAdd, reasonsAdd });
+
+    const family = await createFamilyCreateFamilyMain({
+      db,
+      now: () => new Date('2026-01-01T12:00:00.000Z'),
+      getCloudBaseContext: () => ({ TCB_UUID: 'cloudbase-user-1' }),
+    })({ name: ' 新家庭 ', userId: 'request-user' } as never);
+
+    expect(family).toEqual(expect.objectContaining({ id: 'family-2', name: ' 新家庭 ', createdBy: 'user-1' }));
+    expect(familiesAdd).toHaveBeenCalledWith(expect.objectContaining({ name: ' 新家庭 ', createdBy: 'user-1' }));
+    expect(familiesAdd).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.anything() }));
+    expect(familiesDocUpdate).toHaveBeenCalledWith({ id: 'family-2' });
+    expect(membersAdd).toHaveBeenCalledWith(expect.objectContaining({ familyId: 'family-2', userId: 'user-1', role: 'admin' }));
+    expect(assetsAdd).toHaveBeenCalledWith(expect.objectContaining({ familyId: 'family-2', code: 'star', name: '星星' }));
+    expect(reasonsAdd).toHaveBeenCalledWith(expect.objectContaining({ familyId: 'family-2', assetTypeId: 'asset-1' }));
+  });
 });
 
 function createOptions(db: MemoryDb) {
   return {
     db,
     now: () => new Date('2026-01-01T12:00:00.000Z'),
-    getCloudBaseContext: () => ({ uid: 'cloudbase-user-1' }),
+    getCloudBaseContext: () => ({ environment: { TCB_UUID: 'cloudbase-user-1' } }),
   };
 }
 
@@ -170,6 +193,56 @@ function createMemoryDb(initial: Partial<MemoryCollections> = {}): MemoryDb {
       balances: initial.balances ?? [],
     },
   };
+}
+
+function createCloudBaseDb(overrides: CloudBaseDbOverrides) {
+  return {
+    collection(name: string) {
+      if (name === 'users') {
+        return createCollection({ get: jest.fn().mockResolvedValue({ data: [createUser()] }) });
+      }
+
+      if (name === 'families') {
+        return createCollection({ add: overrides.familiesAdd, docUpdate: overrides.familiesDocUpdate });
+      }
+
+      if (name === 'family_members') {
+        return createCollection({ add: overrides.membersAdd });
+      }
+
+      if (name === 'asset_types') {
+        return createCollection({ add: overrides.assetsAdd });
+      }
+
+      if (name === 'reason_codes') {
+        return createCollection({ add: overrides.reasonsAdd });
+      }
+
+      throw new Error(`Unexpected collection ${name}`);
+    },
+  };
+}
+
+function createCollection(handlers: CloudBaseCollectionHandlers) {
+  return {
+    where: () => ({ get: handlers.get ?? jest.fn().mockResolvedValue({ data: [] }) }),
+    doc: () => ({ update: handlers.docUpdate ?? jest.fn().mockResolvedValue({ updated: 1 }) }),
+    add: handlers.add ?? jest.fn().mockResolvedValue({ id: 'created-1' }),
+  };
+}
+
+interface CloudBaseDbOverrides {
+  familiesAdd: jest.Mock;
+  familiesDocUpdate: jest.Mock;
+  membersAdd: jest.Mock;
+  assetsAdd: jest.Mock;
+  reasonsAdd: jest.Mock;
+}
+
+interface CloudBaseCollectionHandlers {
+  get?: jest.Mock;
+  add?: jest.Mock;
+  docUpdate?: jest.Mock;
 }
 
 interface MemoryDb {

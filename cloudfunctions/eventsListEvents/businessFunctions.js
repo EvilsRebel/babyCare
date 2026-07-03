@@ -822,7 +822,8 @@ function createRepository(db) {
   return new CloudBaseBusinessRepository(db);
 }
 function getLoginIdentity(context) {
-  const loginIdentity = context.uid ?? context.openId ?? context.OPENID ?? context.FROM_OPENID;
+  const parsedContext = context.environment ?? context.environ ?? context;
+  const loginIdentity = parsedContext.TCB_UUID ?? parsedContext.TCB_CUSTOM_USER_ID ?? parsedContext.WX_OPENID ?? parsedContext.uid ?? parsedContext.openId ?? parsedContext.OPENID ?? parsedContext.FROM_OPENID;
   if (!loginIdentity) {
     throw { code: "UNAUTHENTICATED", message: "UNAUTHENTICATED" };
   }
@@ -1049,7 +1050,7 @@ var CloudBaseBusinessRepository = class extends BusinessRepository {
   async updateBalance(input) {
     const existing = await this.findBalance(input.familyId, input.childId, input.assetTypeId);
     if (existing) {
-      await this.collection("balances").doc(existing.id).update({ data: { ...input, id: existing.id } });
+      await this.collection("balances").doc(existing.id).update({ ...input, id: existing.id });
       return { ...input, id: existing.id };
     }
     return this.addWithId("balances", input, toBalanceOrNull);
@@ -1086,12 +1087,12 @@ var CloudBaseBusinessRepository = class extends BusinessRepository {
   }
   async addWithId(collectionName, input, map) {
     const collection = this.collection(collectionName);
-    const created = await collection.add({ data: input });
+    const created = await collection.add(input);
     const id = created.id ?? created._id;
     if (!id) {
       throw new Error("DOCUMENT_CREATE_FAILED");
     }
-    await collection.doc(id).update({ data: { id } });
+    await collection.doc(id).update({ id });
     const result = map({ id, _id: id, ...input });
     if (!result) {
       throw new Error("DOCUMENT_MAP_FAILED");
@@ -1100,7 +1101,7 @@ var CloudBaseBusinessRepository = class extends BusinessRepository {
   }
   async saveWithOptionalId(collectionName, recordId, familyId, input, map) {
     if (recordId) {
-      await this.collection(collectionName).doc(recordId).update({ data: { ...input, id: recordId } });
+      await this.collection(collectionName).doc(recordId).update({ ...input, id: recordId });
       const result = map({ ...input, id: recordId, _id: recordId });
       if (!result) {
         throw new Error("DOCUMENT_MAP_FAILED");

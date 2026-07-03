@@ -16,8 +16,15 @@ function getCloudBaseApp() {
 }
 
 const defaultCaller = createCloudFunctionCaller({
-  callFunction(input) {
-    return getCloudBaseApp().callFunction({
+  async callFunction(input) {
+    const cloudBaseApp = getCloudBaseApp();
+    const auth = cloudBaseApp.auth();
+
+    if (!auth.hasLoginState()) {
+      await auth.signInAnonymously();
+    }
+
+    return cloudBaseApp.callFunction({
       name: input.name,
       data: input.data as Record<string, unknown> | undefined,
     });

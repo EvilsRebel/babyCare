@@ -7,7 +7,7 @@ const command = db.command;
 
 exports.main = async function main(event = {}, context = {}) {
   try {
-    const loginIdentity = getLoginIdentity(context);
+    const loginIdentity = getLoginIdentity(cloudbase.getCloudbaseContext(context));
     const inviteCode = normalizeInviteCode(event.inviteCode);
 
     if (!inviteCode) {
@@ -63,7 +63,7 @@ exports.main = async function main(event = {}, context = {}) {
 };
 
 function getLoginIdentity(context) {
-  const loginIdentity = context.uid || context.openId || context.OPENID || context.FROM_OPENID;
+  const loginIdentity = context.TCB_UUID || context.TCB_CUSTOM_USER_ID || context.WX_OPENID || context.uid || context.openId || context.OPENID || context.FROM_OPENID;
 
   if (!loginIdentity) {
     throw { code: 'UNAUTHENTICATED', message: 'UNAUTHENTICATED' };
@@ -99,19 +99,19 @@ async function saveUser(input) {
 
   if (existingUser) {
     const userId = getRecordId(existingUser);
-    await users.doc(userId).update({ data: { ...input, id: userId } });
+    await users.doc(userId).update({ ...input, id: userId });
 
     return { id: userId, ...input };
   }
 
-  const created = await users.add({ data: input });
+  const created = await users.add(input);
   const userId = created.id || created._id;
 
   if (!userId) {
     throw new Error('USER_CREATE_FAILED');
   }
 
-  await users.doc(userId).update({ data: { id: userId } });
+  await users.doc(userId).update({ id: userId });
 
   return { id: userId, ...input };
 }
@@ -124,14 +124,14 @@ async function findActiveMember(familyId, userId) {
 
 async function createMember(input) {
   const members = db.collection('family_members');
-  const created = await members.add({ data: input });
+  const created = await members.add(input);
   const memberId = created.id || created._id;
 
   if (!memberId) {
     throw new Error('MEMBER_CREATE_FAILED');
   }
 
-  await members.doc(memberId).update({ data: { id: memberId } });
+  await members.doc(memberId).update({ id: memberId });
 
   return { id: memberId, ...input };
 }
@@ -140,7 +140,7 @@ async function consumeInviteCode(inviteCodeId, maxUses, now) {
   const inviteCodes = db.collection('invite_codes');
   const { updated } = await inviteCodes
     .where({ id: inviteCodeId, status: 'active', usedCount: command.lt(maxUses) })
-    .update({ data: { usedCount: command.inc(1), updatedAt: now } });
+    .update({ usedCount: command.inc(1), updatedAt: now });
 
   if (!updated) {
     return null;

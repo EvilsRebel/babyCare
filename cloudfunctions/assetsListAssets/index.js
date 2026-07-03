@@ -8,7 +8,7 @@ exports.main = function main(event = {}, context = {}) {
   const handler = createAssetsListAssetsMain({
     db,
     now: () => new Date(),
-    getCloudBaseContext: () => context,
+    getCloudBaseContext: () => cloudbase.getCloudbaseContext(context),
   });
 
   return handler(event);

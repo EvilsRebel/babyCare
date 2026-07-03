@@ -30,10 +30,15 @@ import type {
 } from '@/types';
 
 interface CloudBaseContext {
+  TCB_UUID?: string;
+  TCB_CUSTOM_USER_ID?: string;
+  WX_OPENID?: string;
   uid?: string;
   openId?: string;
   OPENID?: string;
   FROM_OPENID?: string;
+  environment?: CloudBaseContext;
+  environ?: CloudBaseContext;
 }
 
 interface CreateBusinessMainOptions {
@@ -62,7 +67,7 @@ interface MemoryCollections {
 interface CloudBaseCollection<T> {
   where(query: Record<string, any>): CloudBaseQuery<T>;
   doc(id: string): CloudBaseDocument;
-  add(input: { data: Record<string, any> }): Promise<{ id?: string; _id?: string }>;
+  add(input: Record<string, any>): Promise<{ id?: string; _id?: string }>;
 }
 
 interface CloudBaseQuery<T> {
@@ -70,7 +75,7 @@ interface CloudBaseQuery<T> {
 }
 
 interface CloudBaseDocument {
-  update(input: { data: Record<string, any> }): Promise<{ updated?: number }>;
+  update(input: Record<string, any>): Promise<{ updated?: number }>;
 }
 
 type HandlerFactory<TEvent, TResult> = (repository: BusinessRepository, options: CreateBusinessMainOptions) => (request: AuthenticatedEvent<TEvent>) => Promise<TResult>;
@@ -225,7 +230,8 @@ function createRepository(db: CloudFunctionDb): BusinessRepository {
 }
 
 function getLoginIdentity(context: CloudBaseContext): string {
-  const loginIdentity = context.uid ?? context.openId ?? context.OPENID ?? context.FROM_OPENID;
+  const parsedContext = context.environment ?? context.environ ?? context;
+  const loginIdentity = parsedContext.TCB_UUID ?? parsedContext.TCB_CUSTOM_USER_ID ?? parsedContext.WX_OPENID ?? parsedContext.uid ?? parsedContext.openId ?? parsedContext.OPENID ?? parsedContext.FROM_OPENID;
 
   if (!loginIdentity) {
     throw { code: 'UNAUTHENTICATED', message: 'UNAUTHENTICATED' };
@@ -607,7 +613,7 @@ class CloudBaseBusinessRepository extends BusinessRepository {
     const existing = await this.findBalance(input.familyId, input.childId, input.assetTypeId);
 
     if (existing) {
-      await this.collection('balances').doc(existing.id).update({ data: { ...input, id: existing.id } });
+      await this.collection('balances').doc(existing.id).update({ ...input, id: existing.id });
       return { ...input, id: existing.id };
     }
 
@@ -654,14 +660,14 @@ class CloudBaseBusinessRepository extends BusinessRepository {
 
   private async addWithId<TResult>(collectionName: string, input: Record<string, any>, map: (record: Record<string, any> | null) => TResult | null): Promise<TResult> {
     const collection = this.collection(collectionName);
-    const created = await collection.add({ data: input });
+    const created = await collection.add(input);
     const id = created.id ?? created._id;
 
     if (!id) {
       throw new Error('DOCUMENT_CREATE_FAILED');
     }
 
-    await collection.doc(id).update({ data: { id } });
+    await collection.doc(id).update({ id });
     const result = map({ id, _id: id, ...input });
 
     if (!result) {
@@ -679,7 +685,7 @@ class CloudBaseBusinessRepository extends BusinessRepository {
     map: (record: Record<string, any> | null) => TResult | null,
   ): Promise<TResult> {
     if (recordId) {
-      await this.collection(collectionName).doc(recordId).update({ data: { ...input, id: recordId } });
+      await this.collection(collectionName).doc(recordId).update({ ...input, id: recordId });
       const result = map({ ...input, id: recordId, _id: recordId });
 
       if (!result) {
